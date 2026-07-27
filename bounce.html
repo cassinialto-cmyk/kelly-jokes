@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bounce Forever</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #1a1a2e;
+      gap: 1.5rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    #setup {
+      font-size: 2.5rem;
+      color: #e94560;
+      margin: 0;
+      text-align: center;
+      padding: 0 1rem;
+    }
+    #punchline {
+      font-size: 2rem;
+      color: #f0a500;
+      margin: 0;
+      text-align: center;
+      padding: 0 1rem;
+      visibility: hidden;
+    }
+    #hint {
+      position: fixed;
+      bottom: 1.5rem;
+      color: #555;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <p id="setup" class="animate__animated animate__infinite animate__bounce">Loading joke…</p>
+  <p id="punchline"></p>
+  <p id="hint">Press <strong>Space</strong> for a new joke &nbsp;|&nbsp; Click to reveal punchline</p>
+
+  <script>
+    const setupEl = document.getElementById('setup');
+    const punchlineEl = document.getElementById('punchline');
+
+    let currentPunchline = '';
+
+    function animate(el, animation) {
+      el.classList.remove('animate__animated', animation);
+      void el.offsetWidth; // force reflow to restart animation
+      el.classList.add('animate__animated', animation);
+    }
+
+    async function fetchJoke() {
+      setupEl.textContent = 'Loading…';
+      punchlineEl.style.visibility = 'hidden';
+      punchlineEl.classList.remove('animate__animated', 'animate__heartBeat');
+      currentPunchline = '';
+
+      try {
+        const res = await fetch('https://official-joke-api.appspot.com/random_joke');
+        const joke = await res.json();
+        setupEl.textContent = joke.setup;
+        currentPunchline = joke.punchline;
+      } catch {
+        setupEl.textContent = 'Why did the agent cross the road?';
+        currentPunchline = 'To bounce on the other side!';
+      }
+
+      animate(setupEl, 'animate__bounce');
+    }
+
+    function revealPunchline() {
+      if (!currentPunchline) return;
+      punchlineEl.textContent = currentPunchline;
+      punchlineEl.style.visibility = 'visible';
+      animate(punchlineEl, 'animate__heartBeat');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        fetchJoke();
+      }
+    });
+
+    document.addEventListener('click', revealPunchline);
+
+    fetchJoke();
+  </script>
+</body>
+</html>

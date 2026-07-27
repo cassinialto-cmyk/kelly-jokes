@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>The Dream Eater — A Demo</title>
+<style>
+/* ============================================================
+   FOUNDATIONS — dark palette, type, layout
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0a0a0c;
+  --surface:   #111116;
+  --text:      #c8c4bd;
+  --text-dim:  #6b6560;
+  --accent:    #8b3a3a;
+  --accent-bright: #b84545;
+  --gold:      #8a7a4a;
+  --stat-sanity: #7a9a9a;
+  --stat-rage:   #9a3a3a;
+  --stat-will:   #8a7a4a;
+  --glitch-offset: 0px;
+  --shake-x: 0px;
+  --shake-y: 0px;
+  --sat-filter: 1;
+  --static-opacity: 0;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: 'Courier New', Courier, monospace;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: filter 0.8s ease;
+  filter: saturate(var(--sat-filter));
+  position: relative;
+}
+
+/* ---- static noise overlay (hidden by default) ---- */
+body::before {
+  content: "";
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 1000;
+  opacity: var(--static-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 128px 128px;
+  mix-blend-mode: overlay;
+  transition: opacity 0.4s ease;
+}
+
+/* ---- vignette shadow-flicker layer ---- */
+body::after {
+  content: "";
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 999;
+  box-shadow: inset 0 0 120px 40px rgba(0,0,0,0.7);
+  transition: box-shadow 0.3s ease;
+}
+
+/* ============================================================
+   SCREEN SHAKE — keyframe + class trigger
+   ============================================================ */
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-2px, 1px); }
+  20% { transform: translate(3px, -1px); }
+  30% { transform: translate(-1px, 3px); }
+  40% { transform: translate(2px, -2px); }
+  50% { transform: translate(-3px, -1px); }
+  60% { transform: translate(1px, 2px); }
+  70% { transform: translate(-2px, -3px); }
+  80% { transform: translate(3px, 1px); }
+  90% { transform: translate(-1px, -2px); }
+}
+body.shake { animation: shake 0.6s ease-in-out; }
+
+/* strong shake for intense moments */
+@keyframes shake-hard {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-6px, 3px); }
+  20% { transform: translate(7px, -4px); }
+  30% { transform: translate(-4px, 6px); }
+  40% { transform: translate(5px, -5px); }
+  50% { transform: translate(-7px, -2px); }
+  60% { transform: translate(3px, 5px); }
+  70% { transform: translate(-5px, -6px); }
+  80% { transform: translate(6px, 3px); }
+  90% { transform: translate(-2px, -5px); }
+}
+body.shake-hard { animation: shake-hard 0.8s ease-in-out; }
+
+/* ============================================================
+   TEXT GLITCH — three overlapping copies with chromatic offset
+   ============================================================ */
+@keyframes glitch-text {
+  0%, 90%, 100% { text-shadow: none; }
+  91% { text-shadow: -2px 0 rgba(255,0,0,0.6), 2px 0 rgba(0,255,255,0.6); }
+  92% { text-shadow: 2px 0 rgba(255,0,0,0.6), -2px 0 rgba(0,255,255,0.6); }
+  93% { text-shadow: -1px 0 rgba(255,0,0,0.7), 3px 0 rgba(0,255,255,0.5); }
+  94% { text-shadow: 3px 0 rgba(255,0,0,0.5), -1px 0 rgba(0,255,255,0.7); }
+}
+.glitch-text {
+  animation: glitch-text 0.15s ease;
+}
+
+/* continuous light glitch */
+@keyframes glitch-loop {
+  0%, 94%, 100% { transform: translate(0); }
+  95% { transform: translate(-1px, 0); }
+  96% { transform: translate(1px, 0); }
+  97% { transform: translate(0, 0); }
+  98% { transform: translate(-1.5px, 0); }
+  99% { transform: translate(1.5px, 0); }
+}
+.glitch-loop { animation: glitch-loop 3s infinite; }
+
+/* ============================================================
+   BLOOD DRIP — slow descent from top edge
+   ============================================================ */
+@keyframes drip {
+  0%   { top: -20px; opacity: 0; }
+  10%  { opacity: 0.7; }
+  90%  { opacity: 0.5; }
+  100% { top: 110%; opacity: 0; }
+}
+.blood-drip {
+  position: fixed;
+  top: -20px;
+  width: 2px;
+  height: 40px;
+  background: linear-gradient(to bottom, transparent, #6b1010, #3a0505, transparent);
+  border-radius: 50%;
+  z-index: 998;
+  pointer-events: none;
+  animation: drip 3s ease-in forwards;
+}
+
+/* ============================================================
+   FLICKERING VIGNETTE
+   ============================================================ */
+@keyframes vignette-flicker {
+  0%, 100% { box-shadow: inset 0 0 120px 40px rgba(0,0,0,0.7); }
+  50% { box-shadow: inset 0 0 200px 80px rgba(0,0,0,0.92); }
+}
+body.vignette-flicker::after {
+  animation: vignette-flicker 0.3s ease-in-out 3;
+}
+
+/* ============================================================
+   RED PULSE — subtle heartbeat color wash
+   ============================================================ */
+@keyframes red-pulse {
+  0%, 100% { background: var(--bg); }
+  50% { background: #0f0808; }
+}
+body.pulse {
+  animation: red-pulse 2s ease-in-out infinite;
+}
+
+/* ============================================================
+   MAIN CONTAINER
+   ============================================================ */
+#game-container {
+  width: 100%;
+  max-width: 720px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 28px;
+  position: relative;
+  z-index: 10;
+}
+
+/* ---- stats bar ---- */
+#stats-bar {
+  display: flex;
+  gap: 24px;
+  padding: 12px 20px;
+  background: var(--surface);
+  border: 1px solid #1e1e24;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#stats-bar.visible { opacity: 1; }
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+}
+.stat-bar-outer {
+  height: 6px;
+  background: #1a1a20;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.stat-bar-inner {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.8s ease;
+}
+.stat-bar-inner.sanity { background: var(--stat-sanity); }
+.stat-bar-inner.rage   { background: var(--stat-rage); }
+.stat-bar-inner.will   { background: var(--stat-will); }
+.stat-value {
+  font-size: 11px;
+  color: var(--text);
+  text-align: right;
+}
+
+/* ---- narrative area ---- */
+#narrative-box {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-behavior: smooth;
+  /* hide scrollbar but keep scroll */
+  scrollbar-width: thin;
+  scrollbar-color: #222 transparent;
+}
+
+.narrative-block {
+  line-height: 1.8;
+  font-size: 15px;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: fade-in-block 0.5s ease forwards;
+}
+
+@keyframes fade-in-block {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.narrative-block.italic { font-style: italic; color: #9a948a; }
+.narrative-block.dim    { color: var(--text-dim); font-size: 13px; }
+.narrative-block.accent { color: var(--accent-bright); }
+.narrative-block.gold   { color: var(--gold); }
+.narrative-block.dream  { color: #7a6a8a; font-style: italic; }
+.narrative-block.bold   { font-weight: bold; }
+
+/* ---- choices area ---- */
+#choices-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 0;
+  flex-shrink: 0;
+  min-height: 60px;
+}
+
+.choice-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #25252a;
+  border-left: 3px solid #333;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  animation: fade-in-block 0.4s ease forwards;
+  position: relative;
+}
+.choice-btn:hover {
+  background: #1a1a22;
+  border-color: var(--accent);
+  border-left-color: var(--accent-bright);
+  color: #e0dcd5;
+  padding-left: 22px;
+}
+.choice-btn:active {
+  background: #0e0e14;
+  transform: scale(0.98);
+}
+
+/* ---- delayed / defiant choice — fades in after a waiting period ---- */
+.choice-btn.delayed {
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  border-left-color: #5a4a3a;
+  border-left-width: 3px;
+  border-left-style: dashed;
+  color: #9a8a7a;
+  transition: opacity 0.8s ease, transform 0.6s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.choice-btn.delayed.revealed {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+  border-left-style: solid;
+  border-left-color: #8a7a4a;
+  animation: defiant-pulse-border 2s ease-in-out infinite;
+}
+.choice-btn.delayed.revealed:hover {
+  border-left-color: var(--gold);
+  border-color: #4a3a2a;
+  background: #191916;
+  color: #c8b87a;
+}
+@keyframes defiant-pulse-border {
+  0%, 100% { border-left-color: #8a7a4a; }
+  50%      { border-left-color: #c8b87a; }
+}
+
+/* gated choice — visible but unclickable */
+.choice-btn.gated {
+  opacity: 0.4;
+  cursor: not-allowed;
+  border-left-color: #444;
+}
+.choice-btn.gated:hover {
+  background: var(--surface);
+  border-color: #25252a;
+  color: var(--text);
+  padding-left: 18px;
+}
+.choice-btn.gated::after {
+  content: attr(data-gate-reason);
+  display: block;
+  font-size: 10px;
+  color: #5a4545;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+/* ---- restart link ---- */
+#restart-link {
+  display: none;
+  text-align: center;
+  padding: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-top: 1px solid #1a1a20;
+  margin-top: 12px;
+}
+#restart-link:hover { color: var(--accent-bright); }
+#restart-link.visible { display: block; }
+
+/* ---- whisper overlay text ---- */
+.whisper-text {
+  position: fixed;
+  pointer-events: none;
+  z-index: 500;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  color: rgba(180, 60, 60, 0.5);
+  font-style: italic;
+  animation: whisper-fade 2.5s ease-out forwards;
+}
+@keyframes whisper-fade {
+  0%   { opacity: 0; transform: translateY(0) rotate(-2deg); }
+  20%  { opacity: 0.7; }
+  80%  { opacity: 0.3; }
+  100% { opacity: 0; transform: translateY(-30px) rotate(2deg); }
+}
+
+/* ---- title screen ---- */
+#title-overlay {
+  position: fixed; inset: 0;
+  z-index: 2000;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  transition: opacity 0.8s ease;
+}
+#title-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+#title-overlay h1 {
+  font-size: 36px;
+  font-weight: normal;
+  letter-spacing: 6px;
+  color: var(--text);
+  text-align: center;
+}
+#title-overlay .subtitle {
+  font-size: 13px;
+  color: var(--text-dim);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+#title-overlay .begin-btn {
+  padding: 14px 48px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid #333;
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+#title-overlay .begin-btn:hover {
+  border-color: var(--accent-bright);
+  color: var(--accent-bright);
+}
+
+/* ---- responsiveness ---- */
+@media (max-width: 500px) {
+  #game-container { padding: 12px 14px; }
+  #stats-bar { gap: 10px; padding: 8px 12px; }
+  .stat-label { font-size: 8px; letter-spacing: 1px; }
+  #narrative-box { font-size: 14px; }
+  .choice-btn { font-size: 13px; padding: 10px 14px; }
+}
+
+/* ---- scrollbar styling ---- */
+#narrative-box::-webkit-scrollbar { width: 4px; }
+#narrative-box::-webkit-scrollbar-track { background: transparent; }
+#narrative-box::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- TITLE SCREEN -->
+<div id="title-overlay">
+  <h1>THE DREAM<br>EATER</h1>
+  <p class="subtitle">A Demo</p>
+  <button class="begin-btn" onclick="startGame()">Begin</button>
+</div>
+
+<!-- GAME UI -->
+<div id="game-container">
+  <!-- stats bar -->
+  <div id="stats-bar">
+    <div class="stat">
+      <span class="stat-label">Sanity</span>
+      <div class="stat-bar-outer"><div class="stat-bar-inner sanity" id="bar-sanity" style="width:80%"></div></div>
+      <span class="stat-value" id="val-sanity">80</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Rage</span>
+      <div class="stat-bar-outer"><div class="stat-bar-inner rage" id="bar-rage" style="width:10%"></div></div>
+      <span class="stat-value" id="val-rage">10</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Will</span>
+      <div class="stat-bar-outer"><div class="stat-bar-inner will" id="bar-will" style="width:60%"></div></div>
+      <span class="stat-value" id="val-will">60</span>
+    </div>
+  </div>
+
+  <!-- narrative text output -->
+  <div id="narrative-box"></div>
+
+  <!-- choice buttons -->
+  <div id="choices-box"></div>
+
+  <!-- restart link (visible at endings) -->
+  <div id="restart-link" onclick="restartGame()">↻ Play Again</div>
+</div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const state = {
+  // player stats — these drive branching logic
+  sanity: 80,   // 0-100; high = stable, low = fractured
+  rage:   10,   // 0-100; the buried hunger surfacing
+  will:   60,   // 0-100; resistance, self-control
+
+  // flags set by player choices — used for narrative callbacks
+  flags: {
+    fledFromDream: false,     // chose flight over confrontation in the dream
+    tookToken: false,         // accepted the cultist's token
+    showedMercy: null,        // null = hasn't happened; true = spared cultist
+    foughtCultist: false,     // chose physical violence
+    enjoyedIt: false,         // explicitly chose the violent option with relish
+    heardTheWhisper: false,   // flag for the whisper moment
+  },
+
+  currentScene: null,
+  history: [],       // track scene visit order for debugging / future callbacks
+};
+
+// scene lookup table — populated below
+const scenes = {};
+
+// ============================================================
+// UTILITY HELPERS
+// ============================================================
+
+/** Add one or more paragraph blocks to the narrative area.
+ *  Each block is { text: string, class?: string }.
+ *  If a string is passed, it becomes a plain block. */
+function narrate(...blocks) {
+  const box = document.getElementById('narrative-box');
+  blocks.forEach(b => {
+    const p = document.createElement('p');
+    p.className = 'narrative-block';
+    if (typeof b === 'string') {
+      p.textContent = b;
+    } else {
+      p.textContent = b.text;
+      if (b.class) p.classList.add(b.class);
+    }
+    box.appendChild(p);
+    // small stagger delay per paragraph for pacing
+    p.style.animationDelay = (Math.random() * 0.15) + 's';
+  });
+  // auto-scroll to bottom
+  box.scrollTop = box.scrollHeight;
+}
+
+/** Clear the narrative area. Call at scene transitions. */
+function clearNarrative() {
+  const box = document.getElementById('narrative-box');
+  box.innerHTML = '';
+}
+
+// Timer registry — tracked so goTo() can cancel pending delayed reveals
+let _choiceTimers = [];
+
+/** Render choice buttons. Each choice:
+ *  { label, next, gate?, gateReason?, effect?, delayed?: number (seconds to wait before revealing) }
+ *
+ *  When a choice has `delayed`, it starts hidden (opacity 0, unclickable) and
+ *  fades in after `delayed` seconds. The player must WAIT — this is defiance
+ *  through patience: the boy finding an option the narrative didn't offer.
+ *
+ *  When a choice has `delayed`, it stays completely invisible until the timer
+ *  fires — no hint, no prompt. The player discovers defiance by waiting.
+ */
+function presentChoices(choices) {
+  const box = document.getElementById('choices-box');
+  // Clear any pending delayed-choice timers from a previous scene
+  _choiceTimers.forEach(t => clearTimeout(t));
+  _choiceTimers = [];
+
+  // Delayed choices stay completely hidden until their timer fires.
+  // No hint, no indicator — defiance isn't prompted. It's discovered.
+
+  // Rebuild everything
+  box.querySelectorAll('.choice-btn').forEach(b => b.remove());
+
+  choices.forEach((ch, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = ch.label;
+    btn.style.animationDelay = (i * 0.1) + 's';
+
+    const gated = checkGate(ch.gate);
+
+    if (ch.delayed && !gated) {
+      // -- DELAYED CHOICE: starts invisible, reveals after N seconds --
+      btn.classList.add('delayed');
+      // We still check the gate now; if gated, we never reveal.
+      // Store the click behaviour for when it reveals:
+      const onClick = () => {
+        if (ch.effect) ch.effect();
+        goTo(ch.next);
+      };
+
+      const revealTimer = setTimeout(() => {
+        // Re-check gate at reveal time in case stats changed
+        const gatedNow = checkGate(ch.gate);
+        if (gatedNow) {
+          btn.classList.add('gated');
+          btn.setAttribute('data-gate-reason', gatedNow);
+          btn.classList.remove('delayed');
+          return;
+        }
+        btn.classList.add('revealed');
+        btn.onclick = onClick;
+        // scroll to show the newly materialized button
+        box.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, ch.delayed * 1000);
+
+      _choiceTimers.push(revealTimer);
+
+    } else if (gated) {
+      btn.classList.add('gated');
+      btn.setAttribute('data-gate-reason', gated);
+      btn.onclick = null;
+    } else {
+      // -- Normal immediate choice --
+      btn.onclick = () => {
+        if (ch.effect) ch.effect();
+        goTo(ch.next);
+      };
+    }
+
+    box.appendChild(btn);
+  });
+}
+
+/**
+ * Check if a stat gate blocks this choice.
+ * gate: { stat: 'sanity'|'rage'|'will', min?: number, max?: number }
+ * Returns falsey if pass, or a reason string if blocked.
+ */
+function checkGate(gate) {
+  if (!gate) return null;
+  const val = state[gate.stat];
+  if (gate.min !== undefined && val < gate.min) {
+    return `Requires ${gate.stat} ≥ ${gate.min}`;
+  }
+  if (gate.max !== undefined && val > gate.max) {
+    return `Requires ${gate.stat} ≤ ${gate.max}`;
+  }
+  return null;
+}
+
+// ============================================================
+// STAT MANIPULATION
+// ============================================================
+
+function changeStat(stat, delta) {
+  const old = state[stat];
+  state[stat] = Math.max(0, Math.min(100, state[stat] + delta));
+  updateStatDisplay(stat);
+
+  // --- narrative shift triggers ---
+  // When a stat crosses a threshold mid-scene, we can fire a narrative
+  // interruption. These are the "stat change triggers narrative shift" moments.
+  if (stat === 'rage' && old < 50 && state.rage >= 50 && !state.flags._rage50Fired) {
+    state.flags._rage50Fired = true;
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'Something shifts inside you. A warmth spreads through your chest — not the gentle heat of comfort, but the slow burn of a furnace door left ajar.', class: 'accent' }
+      );
+      spawnWhispers(['let it breathe', 'you know you want to']);
+    }, 600);
+  }
+
+  if (stat === 'sanity' && old > 40 && state.sanity <= 40 && !state.flags._sanity40Fired) {
+    state.flags._sanity40Fired = true;
+    setTimeout(() => {
+      triggerEffect('desaturate');
+      triggerEffect('static');
+      narrate(
+        { text: 'The edges of the room seem to... breathe. Just slightly. You blink and it stops. But for a moment, the walls were lungs.', class: 'dim' }
+      );
+    }, 500);
+  }
+
+  if (stat === 'will' && old > 30 && state.will <= 30 && !state.flags._will30Fired) {
+    state.flags._will30Fired = true;
+    setTimeout(() => {
+      narrate(
+        { text: 'You feel so tired. Why resist? Wouldn\'t it be easier to just... let go?', class: 'italic' }
+      );
+    }, 400);
+  }
+}
+
+function updateStatDisplay(stat) {
+  const bar = document.getElementById('bar-' + stat);
+  const val = document.getElementById('val-' + stat);
+  bar.style.width = state[stat] + '%';
+  val.textContent = state[stat];
+}
+
+// ============================================================
+// VISUAL EFFECTS ENGINE
+// Each effect is a CSS class toggle, overlay spawn, or animation trigger.
+// Effects are timed and self-cleaning where appropriate.
+// ============================================================
+
+/**
+ * Trigger a named visual effect. This is the central dispatch for all
+ * horror-atmosphere visuals. Effects are designed to be sparse and timed —
+ * they land at key moments to tighten the dread, then recede to let the
+ * player's imagination fill the gap.
+ */
+function triggerEffect(name, intensity) {
+  switch (name) {
+
+    // --- screen shake ---
+    case 'shake':
+      document.body.classList.add('shake');
+      setTimeout(() => document.body.classList.remove('shake'), 600);
+      break;
+
+    case 'shake-hard':
+      document.body.classList.add('shake-hard');
+      setTimeout(() => document.body.classList.remove('shake-hard'), 800);
+      break;
+
+    // --- glitch flash (single burst) ---
+    case 'glitch':
+      document.body.classList.add('glitch-text');
+      setTimeout(() => document.body.classList.remove('glitch-text'), 150);
+      break;
+
+    // --- continuous glitch loop ---
+    case 'glitch-loop-on':
+      document.body.classList.add('glitch-loop');
+      break;
+    case 'glitch-loop-off':
+      document.body.classList.remove('glitch-loop');
+      break;
+
+    // --- color desaturation ---
+    case 'desaturate':
+      document.body.style.setProperty('--sat-filter', '0.4');
+      setTimeout(() => {
+        document.body.style.setProperty('--sat-filter', '1');
+      }, 3000);
+      break;
+
+    // --- static / noise overlay ---
+    case 'static':
+      document.body.style.setProperty('--static-opacity', '0.25');
+      setTimeout(() => {
+        document.body.style.setProperty('--static-opacity', '0');
+      }, 2500);
+      break;
+
+    // --- persistent static (for dream sequences) ---
+    case 'static-on':
+      document.body.style.setProperty('--static-opacity', '0.18');
+      break;
+    case 'static-off':
+      document.body.style.setProperty('--static-opacity', '0');
+      break;
+
+    // --- vignette flicker ---
+    case 'vignette-flicker':
+      document.body.classList.add('vignette-flicker');
+      setTimeout(() => document.body.classList.remove('vignette-flicker'), 900);
+      break;
+
+    // --- red pulse ---
+    case 'pulse-on':
+      document.body.classList.add('pulse');
+      break;
+    case 'pulse-off':
+      document.body.classList.remove('pulse');
+      break;
+
+    // --- blood drips ---
+    case 'blood-drips':
+      spawnBloodDrips(intensity || 3);
+      break;
+
+    // --- whispers ---
+    case 'whispers':
+      spawnWhispers(intensity || []);
+      break;
+
+    default:
+      console.warn('Unknown effect:', name);
+  }
+}
+
+/** Spawn N blood drip elements that animate down and self-destruct. */
+function spawnBloodDrips(count) {
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const drip = document.createElement('div');
+      drip.className = 'blood-drip';
+      drip.style.left = (5 + Math.random() * 90) + '%';
+      drip.style.animationDuration = (2 + Math.random() * 3) + 's';
+      drip.style.animationDelay = (Math.random() * 0.5) + 's';
+      drip.style.width = (1 + Math.random() * 2) + 'px';
+      drip.style.height = (20 + Math.random() * 50) + 'px';
+      document.body.appendChild(drip);
+      // self-destruct after animation
+      setTimeout(() => drip.remove(), 4000);
+    }, i * 200);
+  }
+}
+
+/** Spawn whisper text elements at random screen positions. */
+function spawnWhispers(messages) {
+  messages.forEach((msg, i) => {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'whisper-text';
+      el.textContent = msg;
+      el.style.left = (10 + Math.random() * 70) + '%';
+      el.style.top  = (20 + Math.random() * 50) + '%';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }, i * 300);
+  });
+}
+
+// ============================================================
+// SCENE NAVIGATION
+// ============================================================
+
+/**
+ * Transition to a new scene. Clears narrative, renders scene text,
+ * presents choices, and records the visit in history.
+ */
+function goTo(sceneId) {
+  // Kill any pending delayed-choice timers — new scene, clean slate
+  _choiceTimers.forEach(t => clearTimeout(t));
+  _choiceTimers = [];
+
+  const scene = scenes[sceneId];
+  if (!scene) {
+    console.error('Missing scene:', sceneId);
+    return;
+  }
+
+  state.currentScene = sceneId;
+  state.history.push(sceneId);
+  clearNarrative();
+
+  // run the scene's entry function
+  scene.enter();
+
+  // scroll narrative to top for new scene
+  document.getElementById('narrative-box').scrollTop = 0;
+
+  // handle "end cap" scenes — show restart, hide choices
+  if (scene.endCap) {
+    document.getElementById('choices-box').innerHTML = '';
+    document.getElementById('restart-link').classList.add('visible');
+  } else {
+    document.getElementById('restart-link').classList.remove('visible');
+  }
+}
+
+function restartGame() {
+  // hard reset
+  state.sanity = 80;
+  state.rage = 10;
+  state.will = 60;
+  state.flags = {
+    fledFromDream: false,
+    tookToken: false,
+    showedMercy: null,
+    foughtCultist: false,
+    enjoyedIt: false,
+    heardTheWhisper: false,
+  };
+  state.history = [];
+  state.currentScene = null;
+  // reset threshold-fired guards so they can fire again on replay
+  delete state.flags._rage50Fired;
+  delete state.flags._sanity40Fired;
+  delete state.flags._will30Fired;
+  delete state.flags._tastedDarkness;
+  delete state.flags.joinedCircle;
+  updateStatDisplay('sanity');
+  updateStatDisplay('rage');
+  updateStatDisplay('will');
+  // clear effects
+  document.body.style.setProperty('--sat-filter', '1');
+  document.body.style.setProperty('--static-opacity', '0');
+  document.body.classList.remove('pulse', 'glitch-loop', 'shake', 'shake-hard', 'vignette-flicker');
+  document.getElementById('restart-link').classList.remove('visible');
+  document.getElementById('choices-box').innerHTML = '';
+  clearNarrative();
+  // show title again
+  document.getElementById('title-overlay').classList.remove('hidden');
+  document.getElementById('stats-bar').classList.remove('visible');
+}
+
+function startGame() {
+  document.getElementById('title-overlay').classList.add('hidden');
+  document.getElementById('stats-bar').classList.add('visible');
+  goTo('prologue');
+}
+
+// ============================================================
+// SCENE DEFINITIONS
+// Each scene has:
+//   enter() — called on arrival; calls narrate() and presentChoices()
+//   endCap — if true, this is an ending; shows restart link
+// ============================================================
+
+// ---- PROLOGUE: Ordinary morning, establishing tone ----
+scenes.prologue = {
+  enter() {
+    narrate(
+      { text: 'The morning light falls through your window in soft, golden ribbons. You lie still for a moment, watching dust motes drift in the beam — tiny, unhurried, peaceful. Your mother\'s voice drifts up from the kitchen, familiar and warm.', class: '' },
+      { text: 'You are Leo. Sixteen. Quiet. The kind of boy teachers describe as "sweet-natured" and classmates mostly forget is in the room. You\'ve never minded. The world is gentler when you move through it softly.', class: 'italic' },
+      { text: 'But lately, something has felt... off. Not with you. With the town.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'Three people have gone missing this month. Mr. Alden, the butcher. Little May from two streets over. And just last night — Mrs. Harcourt, who taught piano on Wednesdays. The adults whisper about a group that meets in the old church after dark. They call themselves the Whispered Circle.', class: 'dim' }
+      );
+    }, 400);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Get up and start the day. Try not to think about it.', next: 'rumors' },
+        { label: 'Lie still a little longer. Something about the light feels... thin today.', next: 'rumors', effect: () => { changeStat('sanity', -5); } },
+      ]);
+    }, 1000);
+  }
+};
+
+// ---- RUMORS: School, friend's warning ----
+scenes.rumors = {
+  enter() {
+    narrate(
+      { text: 'At school, the air is different. Conversations hush when teachers walk by. Groups of students cluster in the corners of the yard, speaking in low, urgent tones. Your friend Sam catches your arm between classes.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: '"Leo." Sam\'s grip is tighter than usual. Their eyes are red-rimmed. "You know the old church on Briar Lane? My brother went there last night. On a dare. He came back... different. He won\'t talk. He just sits in his room and draws the same symbol over and over."', class: '' },
+        { text: 'Sam presses a crumpled piece of paper into your palm. On it, a crude sketch: a spiral, tightly wound, with something like teeth along its inner curve.', class: 'dim' }
+      );
+    }, 500);
+
+    setTimeout(() => {
+      narrate(
+        { text: '"They say it\'s a circle. A prayer group." Sam\'s voice cracks. "But my brother wasn\'t religious before last night. And he wasn\'t afraid of the dark."', class: '' }
+      );
+    }, 900);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: '"I\'ll look into it." Take the paper. Fold it into your pocket.', next: 'walk_home', effect: () => { changeStat('will', 10); state.flags.tookToken = true; } },
+        { label: '"That\'s... probably just rumors, right?" Hand the paper back.', next: 'walk_home', effect: () => { changeStat('will', -5); changeStat('sanity', 5); } },
+      ]);
+    }, 1400);
+  }
+};
+
+// ---- WALK HOME: First encounter with a cult member ----
+scenes.walk_home = {
+  enter() {
+    narrate(
+      { text: 'You take the long way home, cutting through the alley behind the bakery. The afternoon sun has gone thin and pale, as though filtered through gauze. The alley is empty. Except —', class: '' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'A woman stands at the far end. She is very still. Her clothes are ordinary — a long coat, sensible shoes — but something about her posture is wrong. Too rigid. Like a mannequin left out in the cold.', class: '' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      narrate(
+        { text: '"You\'re the boy," she says. Her voice is dry, papery. "The gentle one. Good. Gentle souls dream the deepest. He will enjoy you."', class: 'accent' },
+        { text: 'She extends her hand. In her palm rests a small stone, black and smooth, carved with the same spiral Sam\'s brother drew.', class: '' }
+      );
+    }, 1200);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: 'Take the stone. Something compels you.',
+          next: 'token_taken',
+          effect: () => {
+            state.flags.tookToken = true;
+            changeStat('sanity', -10);
+            changeStat('will', -5);
+          }
+        },
+        {
+          label: 'Refuse. Step back. "I don\'t want anything from you."',
+          next: 'token_refused',
+          effect: () => { changeStat('will', 10); changeStat('sanity', 5); }
+        },
+        {
+          label: 'Run. Just run.',
+          next: 'token_refused',
+          effect: () => { changeStat('sanity', -5); changeStat('rage', 5); }
+        },
+      ]);
+    }, 1900);
+  }
+};
+
+// ---- TOKEN TAKEN ----
+scenes.token_taken = {
+  enter() {
+    narrate(
+      { text: 'The stone is cold. Colder than stone should be. It seems to drink the warmth from your palm, and for a moment you feel something stir in the back of your skull — a faint pressure, like the first hint of a headache, or the memory of a sound you can\'t quite place.', class: '' },
+      { text: 'The woman smiles. It does not reach her eyes. "Sleep well, gentle boy. He will find you now."', class: 'accent' },
+      { text: 'She turns and walks away. You stand frozen until the streetlights flicker on, and you realize an hour has passed without you noticing.', class: 'dim' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('static');
+      presentChoices([
+        { label: 'Go home. Try to sleep.', next: 'first_dream' },
+        {
+          label: 'Hurl the stone into the river. You won\'t be a puppet.',
+          next: 'defy_token',
+          delayed: 5,
+          effect: () => { changeStat('will', 20); changeStat('rage', 10); }
+        },
+      ]);
+    }, 1000);
+  }
+};
+
+// ---- TOKEN REFUSED ----
+scenes.token_refused = {
+  enter() {
+    narrate(
+      { text: 'You back away. The woman\'s expression doesn\'t change, but her hand closes around the stone with a soft click, like a trap shutting.', class: '' },
+      { text: '"As you wish." Her voice follows you down the alley. "But he doesn\'t need an invitation. He only needs you to sleep."', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'That night, you lie in bed and stare at the ceiling. Sleep, when it finally comes, feels less like drifting off and more like being pulled under.', class: 'dim' }
+      );
+    }, 500);
+
+    setTimeout(() => {
+      triggerEffect('static');
+      presentChoices([
+        { label: 'Let sleep take you.', next: 'first_dream' },
+        {
+          label: 'Brew coffee. Pace the room. Stare at the ceiling. You will NOT sleep tonight.',
+          next: 'defy_sleep',
+          delayed: 4,
+          gate: { stat: 'will', min: 45 },
+          gateReason: 'Requires strong will to defy sleep itself',
+          effect: () => { changeStat('will', 15); changeStat('sanity', -10); }
+        },
+      ]);
+    }, 1200);
+  }
+};
+
+// ---- FIRST DREAM: The Dream Eater appears ----
+scenes.first_dream = {
+  enter() {
+    triggerEffect('static-on');
+    triggerEffect('desaturate');
+
+    narrate(
+      { text: 'You are not in your room.', class: 'dream' },
+      { text: 'You stand in a vast, grey plain. The ground is soft — not dirt, but something that yields like flesh. Above you, the sky is the color of a dead television, all buzzing static and empty channels. In the distance, something vast and dark moves with the slow, deliberate patience of a glacier.', class: 'dream' },
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'It turns toward you.', class: 'bold' },
+        { text: 'The Dream Eater has no face you can fix in memory. Later, you will try to describe it and find you cannot. It is massive and folded and bristling with... not limbs, exactly. Appendages. Some end in what look like hands. Others end in mouths. It breathes, and the breath crosses the plain and washes over you — warm, wet, smelling of ozone and old blood.', class: 'dream' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'A voice that is not a voice speaks inside your skull. It does not use words so much as it uses feelings — images — impulses.', class: '' },
+        { text: '<em>Little gentle thing. Soft little heart. Do you know what you\'re carrying inside you? Do you know what sleeps beneath all that sweetness?</em>', class: 'gold' }
+      );
+    }, 1700);
+
+    setTimeout(() => {
+      triggerEffect('blood-drips');
+      narrate(
+        { text: 'An appendage reaches toward you. It is impossibly long. At its tip, a mouth opens — human lips, but stretched wrong, the corners torn and healed and torn again. It whispers your name.', class: 'accent' }
+      );
+    }, 2400);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: 'Stand your ground. "I\'m not afraid of you."',
+          next: 'dream_confront',
+          gate: { stat: 'will', min: 50 },
+          gateReason: 'Requires strong will to face the creature',
+          effect: () => { changeStat('will', 15); changeStat('sanity', -15); changeStat('rage', 10); }
+        },
+        {
+          label: 'Run. Find somewhere, anywhere, to hide.',
+          next: 'dream_flee',
+          effect: () => {
+            state.flags.fledFromDream = true;
+            changeStat('sanity', -10);
+            changeStat('will', -10);
+          }
+        },
+        {
+          label: 'Reach back. Touch the mouth.',
+          next: 'dream_touch',
+          gate: { stat: 'sanity', max: 65 },
+          gateReason: 'Requires fractured sanity to consider',
+          effect: () => { changeStat('sanity', -20); changeStat('rage', 20); changeStat('will', -5); }
+        },
+      ]);
+    }, 3200);
+  }
+};
+
+// ---- DREAM: FLEE ----
+scenes.dream_flee = {
+  enter() {
+    narrate(
+      { text: 'You turn and run. The plain stretches endlessly in every direction, and your feet sink into the yielding ground with each step. Behind you, the Dream Eater makes a sound like laughter — if laughter could be made of crumbling stone and breaking glass.', class: 'dream' },
+      { text: 'You run until your lungs burn, until the grey world dissolves, until —', class: 'dream' }
+    );
+
+    triggerEffect('shake');
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You wake gasping. Your sheets are soaked with sweat. The stone — if you took it — sits on your nightstand, and for just a second, you could swear it pulses. Once. Like a heartbeat.', class: '' }
+      );
+      triggerEffect('static-off');
+    }, 500);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Try to shake it off. It was just a dream.', next: 'aftermath' },
+        { label: 'Stare at the ceiling until dawn. You will not sleep again tonight.', next: 'aftermath', effect: () => { changeStat('will', 10); changeStat('sanity', 5); } },
+        {
+          label: 'Scream back at the darkness. This is YOUR dream. YOUR rules.',
+          next: 'defy_dream',
+          delayed: 5,
+          gate: { stat: 'rage', min: 25 },
+          gateReason: 'Requires enough rage to fight back',
+          effect: () => { changeStat('rage', 15); changeStat('will', 10); changeStat('sanity', -10); }
+        },
+      ]);
+    }, 1200);
+  }
+};
+
+// ---- DREAM: CONFRONT ----
+scenes.dream_confront = {
+  enter() {
+    narrate(
+      { text: 'You force your spine straight. You meet the place where its eyes should be. "I\'m not afraid of you."', class: 'bold' },
+      { text: 'The Dream Eater pauses. The countless mouths ripple — a wave of almost-smiles passing across its surface. When it speaks again, the voice is different: curious. Amused.', class: 'dream' },
+      { text: '<em>Oh, but you are. You reek of fear. But there\'s something else beneath it, isn\'t there? Something that tastes... exciting. We will meet again, little heart. Soon.</em>', class: 'gold' }
+    );
+
+    triggerEffect('shake-hard');
+
+    setTimeout(() => {
+      narrate(
+        { text: 'It recedes. The grey plain cracks like old porcelain. You fall —', class: 'dream' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: '— and wake with a jolt. Your heart is pounding, but a strange exhilaration hums beneath the fear. You faced it. You faced it and it <em>noticed</em> you.', class: '' }
+      );
+      triggerEffect('static-off');
+    }, 1400);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Get out of bed. You need air.', next: 'aftermath' },
+        {
+          label: 'Lie back down. Close your eyes. You\'re not finished here — demand more answers.',
+          next: 'defy_dream',
+          delayed: 4,
+          gate: { stat: 'will', min: 40 },
+          gateReason: 'Requires will to demand answers from a god',
+          effect: () => { changeStat('will', 10); changeStat('sanity', -15); changeStat('rage', 5); }
+        },
+      ]);
+    }, 2000);
+  }
+};
+
+// ---- DREAM: TOUCH ----
+scenes.dream_touch = {
+  enter() {
+    narrate(
+      { text: 'Your hand rises before you decide to raise it. The mouth at the end of the appendage opens wider — hungry, eager — and your fingers brush its lips.', class: 'dream' },
+      { text: 'The world <em>screams</em>.', class: 'bold' }
+    );
+
+    triggerEffect('shake-hard');
+    triggerEffect('glitch');
+    triggerEffect('blood-drips', 5);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You see — everything. Every dream it has ever eaten. Every mind it has ever hollowed out and filled with itself. A thousand sleepers, eyes open and empty, walking through their days with the Dream Eater\'s thoughts moving their limbs. Mrs. Harcourt is among them. She is smiling.', class: 'accent' },
+        { text: 'And then you see something else. A figure in the darkness of your own mind. A version of you with bloody hands and a wide, peaceful grin. It turns, meets your eyes, and nods. As if to say: <em>Finally. I\'ve been waiting.</em>', class: 'bold' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You wake screaming. The sound tears out of your throat before you can stop it. Your mother calls from downstairs. You don\'t answer. You\'re too busy staring at your hands — clean, soft, shaking — and remembering how right they looked covered in red.', class: '' }
+      );
+      triggerEffect('static-off');
+    }, 1500);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Wash your hands. Scrub until they hurt.', next: 'aftermath', effect: () => { changeStat('sanity', -5); changeStat('will', 5); } },
+        { label: 'Sit in the dark. Let the feeling linger.', next: 'aftermath', effect: () => { changeStat('rage', 10); changeStat('sanity', -10); } },
+        {
+          label: 'Don\'t wash. Don\'t sit. Go <em>find</em> the woman from the alley. Now. You have questions.',
+          next: 'defy_seek_cultist',
+          delayed: 5,
+          effect: () => { changeStat('will', 10); changeStat('rage', 15); changeStat('sanity', -15); }
+        },
+      ]);
+    }, 2300);
+  }
+};
+
+// ---- AFTERMATH: The days after the dream ----
+scenes.aftermath = {
+  enter() {
+    narrate(
+      { text: 'Days blur. You go to school, you eat, you sleep — but everything feels slightly off-center, like a photograph that\'s been shifted two degrees to the left. The Dream Eater\'s voice lingers at the edges of your thoughts, a faint static that never quite fades.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You notice things you didn\'t before. The way a cat tenses before it strikes a bird. The wet sound of a knife through raw meat at the butcher\'s counter. The expression on a classmate\'s face when someone trips in the hallway — that flicker of satisfaction before the mask of concern slides into place.', class: 'dim' },
+        { text: 'You are starting to recognize that flicker. Because you feel it too, now. Just a little.', class: 'accent' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'One afternoon, Sam finds you behind the gym. "Leo. You look... different. Are you sleeping?"', class: '' },
+        { text: 'You look at Sam. Their worried face. Their fragile, breakable throat. The thought arrives without warning, sliding into your mind like a cat through a cracked door:', class: '' },
+        { text: '<em>I wonder what it would feel like to squeeze.</em>', class: 'bold' }
+      );
+      triggerEffect('glitch');
+    }, 1300);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You blink. The thought is gone — but the warmth it left behind is not. You feel sick. You feel... something else.', class: 'dim' }
+      );
+    }, 2000);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: 'Push the thought away. "I\'m fine, Sam. Just tired."',
+          next: 'the_pull',
+          effect: () => { changeStat('will', 5); changeStat('sanity', 5); }
+        },
+        {
+          label: 'Meet Sam\'s eyes and say nothing. Let the silence stretch.',
+          next: 'the_pull',
+          effect: () => { changeStat('rage', 10); changeStat('sanity', -5); }
+        },
+        {
+          label: '"Sam. Something is very wrong with me." Confess what you saw.',
+          next: 'the_pull',
+          gate: { stat: 'will', min: 55 },
+          gateReason: 'Requires strong will to confess',
+          effect: () => { changeStat('will', 10); changeStat('sanity', 10); changeStat('rage', -5); }
+        },
+      ]);
+    }, 2700);
+  }
+};
+
+// ---- THE PULL: Drawn back toward the cult ----
+scenes.the_pull = {
+  enter() {
+    narrate(
+      { text: 'You find yourself walking toward Briar Lane. You didn\'t plan to. Your feet simply carried you here, retracing the path to the old church as if following a scent.', class: '' },
+      { text: 'The church is a crumbling thing, its steeple cracked, its windows dark. But light flickers inside — candlelight — and you hear voices chanting in a language that makes your teeth ache.', class: 'dim' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('pulse-on');
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'The stone in your pocket — if you took it — hums against your thigh. If you didn\'t, you feel its absence like a missing tooth, a negative space that itches.', class: 'accent' },
+        { text: 'A figure detaches from the shadows beside the church door. It\'s her. The woman from the alley. She looks pleased. Or maybe hungry. The two expressions have started to look the same to you.', class: '' }
+      );
+    }, 500);
+
+    setTimeout(() => {
+      narrate(
+        { text: '"You came back." She says it like a statement, not a question. "He liked you, you know. He doesn\'t like everyone. Most dreamers are... bland. Porridge. But you — you have something sleeping in your blood. He wants to wake it up."', class: 'accent' }
+      );
+    }, 1200);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: '"Tell me about him. About what he wants."',
+          next: 'cultist_talk',
+          effect: () => { changeStat('will', -5); }
+        },
+        {
+          label: '"Get out of my way." Push past her.',
+          next: 'cultist_confront',
+          effect: () => { changeStat('rage', 15); changeStat('will', -5); }
+        },
+        {
+          label: 'Say nothing. Just listen.',
+          next: 'cultist_talk',
+          effect: () => { changeStat('sanity', -5); }
+        },
+      ]);
+    }, 1900);
+  }
+};
+
+// ---- CULTIST TALK ----
+scenes.cultist_talk = {
+  enter() {
+    narrate(
+      { text: 'She tilts her head, birdlike. "He wants what all hungry things want. To feed. To grow. To spread." She steps closer. You catch her scent — candle wax and something sour, like milk just beginning to turn.', class: '' },
+      { text: '"The Dream Eater doesn\'t destroy minds, boy. He <em>improves</em> them. He takes the weak, gentle parts — the guilt, the hesitation, the fear — and replaces them with something stronger. Something truer. You felt it, didn\'t you? In the dream? That little taste of what you could become?"', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'You did feel it. That\'s the worst part. You felt it, and part of you — a part that feels larger every day — wants to feel it again.', class: 'dim' }
+      );
+    }, 500);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: '"Then let me in. I want to understand."',
+          next: 'cultist_confront', // leads to the confrontation regardless
+          effect: () => { changeStat('rage', 10); changeStat('sanity', -10); changeStat('will', -10); }
+        },
+        {
+          label: '"No. Whatever you\'re offering, I refuse."',
+          next: 'cultist_confront',
+          effect: () => { changeStat('will', 15); }
+        },
+      ]);
+    }, 1100);
+  }
+};
+
+// ---- CULTIST CONFRONT: The big branching moment ----
+scenes.cultist_confront = {
+  enter() {
+    triggerEffect('pulse-on');
+
+    narrate(
+      { text: 'The woman\'s expression hardens. The false warmth drains out of it, and what remains is something older and colder — the face of someone who has given up their humanity one piece at a time and doesn\'t miss it.', class: '' },
+      { text: '"You think you have a choice." Her voice is flat. "You don\'t. The Dream Eater has marked you. You belong to him now. The only question is whether you come willingly, or whether we have to <em>break</em> you first."', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'She reaches into her coat. Her hand emerges holding something that glints in the candlelight — a curved blade, old and dark, etched with spirals. She takes a step toward you.', class: '' },
+        { text: 'Something inside you <em>shifts</em>. The gentle boy who watched dust motes in the morning light feels very far away. In his place, something else stirs — something that has been waiting a long, long time.', class: 'bold' }
+      );
+    }, 1000);
+
+    setTimeout(() => {
+      presentChoices([
+        {
+          label: 'Fight. Grab the nearest thing — a piece of broken pew, a jagged stone — and swing.',
+          next: 'fight_cultist',
+          effect: () => {
+            changeStat('rage', 25);
+            changeStat('sanity', -15);
+            changeStat('will', -10);
+            state.flags.foughtCultist = true;
+          }
+        },
+        {
+          label: 'Run. Escape into the night.',
+          next: 'escape_cultist',
+          effect: () => {
+            changeStat('will', 10);
+            state.flags.fledFromDream = true;
+          }
+        },
+        {
+          label: 'Smile. Let her see what\'s waking up behind your eyes.',
+          next: 'smile_cultist',
+          gate: { stat: 'rage', min: 35 },
+          gateReason: 'Requires enough rage to embrace the darkness',
+          effect: () => {
+            changeStat('rage', 15);
+            changeStat('sanity', -20);
+            state.flags.enjoyedIt = true;
+            state.flags.foughtCultist = true;
+          }
+        },
+        {
+          label: '"Stop." Hold up your hand. Try to reach whatever humanity she has left.',
+          next: 'reason_cultist',
+          gate: { stat: 'will', min: 40 },
+          gateReason: 'Requires strong will to attempt reason',
+          effect: () => {
+            changeStat('will', 10);
+            changeStat('sanity', 5);
+            state.flags.showedMercy = true;
+          }
+        },
+      ]);
+    }, 1800);
+  }
+};
+
+// ---- FIGHT CULTIST ----
+scenes.fight_cultist = {
+  enter() {
+    triggerEffect('shake-hard');
+    triggerEffect('blood-drips', 4);
+
+    narrate(
+      { text: 'Your hand closes around a chunk of fallen masonry. You don\'t think. You don\'t plan. You simply <em>move</em> — faster than you knew you could move — and the stone connects with her shoulder.', class: '' },
+      { text: 'She cries out. The sound is surprisingly human. The knife clatters to the church steps.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'But you don\'t stop.', class: 'bold' }
+      );
+      triggerEffect('glitch');
+    }, 600);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You hit her again. And again. The stone comes down, and down, and each impact sends a bright, electric thrill through your arms. Your breath comes fast — not from exertion. From <em>joy</em>.', class: 'accent' },
+        { text: 'When you finally stop, you are trembling. Your hands are wet. The woman lies still — breathing, but still. And you are smiling. You didn\'t realize you were smiling. You can\'t seem to stop.', class: '' }
+      );
+    }, 1100);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'That\'s when the understanding hits you — not as a thought, but as a physical sensation, a warmth spreading from your chest to your fingertips. This is what you are. This is what you\'ve always been, buried under years of softness and silence.', class: 'bold' },
+        { text: '<em>This is what the Dream Eater saw in you.</em>', class: 'gold' }
+      );
+    }, 1800);
+
+    setTimeout(() => {
+      triggerEffect('pulse-on');
+      presentChoices([
+        { label: 'Drop the stone. Stare at your hands.', next: 'self_awareness' },
+        {
+          label: 'Kneel beside her. Press your fingers to her throat. Check if she\'s still alive.',
+          next: 'mercy_after_violence',
+          delayed: 5,
+          gate: { stat: 'will', min: 35 },
+          gateReason: 'Requires will to stop the violence and choose mercy',
+          effect: () => { changeStat('will', 15); changeStat('sanity', 10); changeStat('rage', -10); }
+        },
+      ]);
+    }, 2500);
+  }
+};
+
+// ---- ESCAPE CULTIST ----
+scenes.escape_cultist = {
+  enter() {
+    narrate(
+      { text: 'You bolt. Your feet pound the cracked pavement of Briar Lane, and you don\'t look back. The woman\'s voice follows you — not shouting, just calling, calm and certain:', class: '' },
+      { text: '"You can run, gentle boy. But you can\'t stop sleeping!"', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'You run until your lungs burn, until the streets blur, until you find yourself collapsed against a fence three blocks away. Your heart is pounding. Your hands are shaking.', class: '' },
+        { text: 'But beneath the fear, a small, dark part of you whispers: <em>You should have stayed. You should have seen what would happen.</em>', class: 'dim' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Go home. Try to forget.', next: 'self_awareness' },
+        {
+          label: 'Turn around. Walk back. You\'re not done here — you\'re not running anymore.',
+          next: 'defy_return',
+          delayed: 4,
+          gate: { stat: 'rage', min: 20 },
+          gateReason: 'Requires some spark of anger to turn back',
+          effect: () => { changeStat('will', 15); changeStat('rage', 10); }
+        },
+      ]);
+    }, 1400);
+  }
+};
+
+// ---- SMILE CULTIST (rage-gated dark path) ----
+scenes.smile_cultist = {
+  enter() {
+    triggerEffect('shake-hard');
+    triggerEffect('static');
+    triggerEffect('blood-drips', 6);
+    triggerEffect('desaturate');
+
+    narrate(
+      { text: 'You smile.', class: 'bold' },
+      { text: 'It is not your smile. Your smile was always gentle, uncertain, quick to fade. This smile is slow and wide and utterly calm. It reaches your eyes and makes them gleam in the candlelight.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'The woman freezes. For the first time, you see something new in her expression: uncertainty. And beneath that — fear.', class: '' },
+        { text: '"What..." She takes a step back. The knife wavers. "What <em>are</em> you?"', class: 'accent' }
+      );
+    }, 700);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'You don\'t answer with words. You answer by stepping forward — calm, unhurried — and plucking the knife from her unresisting hand. She is frozen, a rabbit before something it doesn\'t have a name for.', class: '' },
+        { text: '"I don\'t know yet," you say. Your voice sounds different. Deeper. Warmer. "But I think I\'m going to enjoy finding out."', class: 'accent' }
+      );
+    }, 1400);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'The woman runs. You let her. You could have stopped her — the thought barely registers before you dismiss it — but you want her to carry the message back. You want the Whispered Circle to know that there\'s something new in town. Something that isn\'t afraid of their god.', class: '' },
+        { text: 'Something that might be worse.', class: 'bold' }
+      );
+    }, 2100);
+
+    setTimeout(() => {
+      triggerEffect('pulse-on');
+      presentChoices([
+        { label: 'Look at the knife in your hand. Really look at it.', next: 'self_awareness' },
+        {
+          label: 'Drop the knife. Let it clatter to the stone. This isn\'t who you are. Not yet.',
+          next: 'defy_darkness',
+          delayed: 5,
+          gate: { stat: 'will', min: 40 },
+          gateReason: 'Requires strong will to reject the darkness at its most seductive',
+          effect: () => { changeStat('will', 20); changeStat('sanity', 15); changeStat('rage', -25); }
+        },
+      ]);
+    }, 2800);
+  }
+};
+
+// ---- REASON CULTIST (will-gated mercy path) ----
+scenes.reason_cultist = {
+  enter() {
+    narrate(
+      { text: '"Stop." You raise your hand. Your voice is steadier than you expected. "I don\'t want to hurt you. And I don\'t think you want to hurt me. You\'re afraid of him too, aren\'t you?"', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'The woman hesitates. The knife trembles. For a long moment, something flickers behind her eyes — a buried self, a person who existed before the Dream Eater hollowed her out.', class: '' },
+        { text: '"You don\'t understand," she whispers. "He doesn\'t let us go. Once you\'re his, you\'re his <em>forever</em>. I\'ve done things —" She chokes. "Terrible things. And I was <em>grateful</em> to do them."', class: 'accent' }
+      );
+    }, 700);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'She lowers the knife. Her face crumples. For a moment, she is simply a person — broken, hollow, bereft — standing in the wreckage of who she used to be.', class: '' },
+        { text: '"Run," she says. "Run, and don\'t stop running. And whatever you do — don\'t sleep."', class: 'bold' }
+      );
+    }, 1400);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'She turns and disappears into the church. The chanting inside falters, then resumes. You stand alone in the dark, the woman\'s warning echoing in your skull.', class: '' },
+        { text: 'But even as you turn to leave, the dark part of you wonders: <em>What did she mean, "terrible things"? What did it feel like?</em>', class: 'dim' }
+      );
+    }, 2000);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Walk away. Hold onto the mercy you just showed.', next: 'self_awareness' },
+        {
+          label: 'Step inside the church. You need to see what they\'re doing in there.',
+          next: 'enter_church',
+          delayed: 5,
+          gate: { stat: 'will', min: 45 },
+          gateReason: 'Requires will to walk into the heart of the darkness',
+          effect: () => { changeStat('will', 10); changeStat('sanity', -15); changeStat('rage', 5); }
+        },
+      ]);
+    }, 2700);
+  }
+};
+
+// ============================================================
+// DEFIANT MICRO-SCENES — unlocked by WAITING through single-choice moments.
+// Each represents the boy asserting agency: refusing the obvious path,
+// demanding answers, choosing mercy after violence, or walking into the
+// darkness on his own terms rather than being pulled.
+// ============================================================
+
+// ---- DEFY TOKEN: Hurl the stone into the river ----
+scenes.defy_token = {
+  enter() {
+    triggerEffect('shake');
+    narrate(
+      { text: 'You walk to the river. The stone sits in your palm, cold and heavy — heavier than it should be. It seems to pulse, softly, like a second heartbeat syncing with your own.', class: '' },
+      { text: 'For a long moment, you just stand there. The water is black and quick. The stone whispers — not in words, but in impulses. <em>Keep me. You\'ll need me. You want me.</em>', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'You hurl it into the dark water.', class: 'bold' },
+        { text: 'The moment it leaves your hand, the pressure in your skull lifts. You gasp — you hadn\'t realized how much it was pressing on you until it was gone. The river swallows the stone without a ripple.', class: '' }
+      );
+    }, 700);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'But the relief is temporary. Because you can still feel it — not in your hand, but in the back of your mind. A phantom weight. A stone-shaped absence. You threw it away, but it\'s still there. It will always be there.', class: 'dim' },
+        { text: 'The woman said he doesn\'t need an invitation. She was right.', class: 'accent' }
+      );
+    }, 1500);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'That night, you dream of the river. Of something vast moving beneath its surface. Of a hand — your hand — reaching down to retrieve what you threw away.', class: 'dream' }
+      );
+    }, 2300);
+
+    setTimeout(() => {
+      triggerEffect('static');
+      presentChoices([
+        { label: 'Wake up.', next: 'first_dream' },
+      ]);
+    }, 3000);
+  }
+};
+
+// ---- DEFY SLEEP: Stay awake through sheer will ----
+scenes.defy_sleep = {
+  enter() {
+    triggerEffect('desaturate');
+    narrate(
+      { text: 'You don\'t sleep.', class: 'bold' },
+      { text: 'The first few hours are easy. You make coffee. You pace. You open a book and read the same paragraph twelve times without absorbing a word. The clock on your nightstand ticks with a sound like tiny hammers.', class: '' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'By 3 AM, the world starts to fray at the edges. Shadows in the corners of your room seem to breathe. The reflection in the window doesn\'t quite match your movements — it lags, just slightly, as if your mirror-self is thinking about something else.', class: 'dim' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'By 5 AM, you are not alone in the room.', class: 'accent' },
+        { text: 'You can\'t see them. But you can feel them — presences gathered at the edges of your vision, patient and still, waiting for your eyelids to droop. The Dream Eater doesn\'t need you to accept the invitation. It only needs you to blink.', class: '' }
+      );
+    }, 1300);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'Dawn comes like a reprieve. Grey light seeps through the curtains. You survived the night. You won.', class: '' },
+        { text: 'But there are more nights coming. An infinite number of them. And you can\'t stay awake forever.', class: 'dim' }
+      );
+    }, 2100);
+
+    setTimeout(() => {
+      triggerEffect('static');
+      presentChoices([
+        { label: 'The sun is up. Maybe it\'s safe now. Close your eyes.', next: 'first_dream' },
+        {
+          label: 'You won once. You\'ll win again. Brew more coffee.',
+          next: 'first_dream',
+          delayed: 3,
+          effect: () => { changeStat('will', 5); }
+        },
+      ]);
+    }, 2800);
+  }
+};
+
+// ---- DEFY DREAM: Demand answers from the Dream Eater ----
+scenes.defy_dream = {
+  enter() {
+    triggerEffect('static-on');
+    triggerEffect('desaturate');
+    triggerEffect('shake-hard');
+
+    narrate(
+      { text: 'You don\'t wake up. You don\'t run. You don\'t let the dream dissolve.', class: 'bold' },
+      { text: 'You turn back toward the vast, dark shape on the grey plain. Your heart is hammering, but your voice is steady. "I\'m still here. And I want answers."', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'The Dream Eater pauses. The countless mouths ripple — a wave of what might be surprise, or might be delight. When its voice comes, it is different than before: less mocking. More interested.', class: 'dream' },
+        { text: '<em>No one has ever asked for a second conversation. They run. They scream. They pray. But you — you came back. Oh, little heart. You ARE different.</em>', class: 'gold' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: '"Why me?" Your voice doesn\'t shake. "Out of everyone in this town — why did you choose me?"', class: '' },
+        { text: 'Long silence. The creature seems to consider the question. When it answers, the voice is almost gentle.', class: 'dream' },
+        { text: '<em>Because you are already what I make others become. I don\'t need to hollow you out. I only need to... open the door. What lives behind your ribs has been waiting to be let out for a very long time. I am not your corrupter. I am your key.</em>', class: 'gold' }
+      );
+    }, 1700);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      triggerEffect('blood-drips', 3);
+      narrate(
+        { text: 'The words settle into you like stones dropped into deep water. You want to argue. You want to deny it. But somewhere beneath the fear, something in you nods. Something that has always known.', class: 'accent' },
+        { text: '<em>Sleep now. We\'ll talk again. You\'re going to have so many questions — and I have so many things to show you.</em>', class: 'gold' }
+      );
+    }, 2600);
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      triggerEffect('static-off');
+      narrate(
+        { text: 'You wake with the Dream Eater\'s words still warm in your skull. You didn\'t defeat it. You didn\'t escape it. But you spoke to it as an equal — and that changes everything.', class: '' }
+      );
+    }, 3300);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Get up. You have a lot to think about.', next: 'aftermath' },
+      ]);
+    }, 3800);
+  }
+};
+
+// ---- DEFY SEEK CULTIST: Hunt down the woman from the alley ----
+scenes.defy_seek_cultist = {
+  enter() {
+    narrate(
+      { text: 'You don\'t stay in your room. You pull on your shoes, grab your jacket, and slip out the back door before your mother can ask questions. The streets are dark and empty. The air tastes like copper.', class: '' },
+      { text: 'You don\'t know where you\'re going. Not consciously. But your feet know the way.', class: 'dim' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'You find her outside the old church. She is alone, sitting on the broken steps, staring at nothing. She doesn\'t seem surprised to see you.', class: '' },
+        { text: '"You touched him." It\'s not a question. Her voice is different now — less papery, more... awed. "I felt it. Everyone in the Circle felt it. The Dream Eater — he <em>shuddered</em>. What did you do?"', class: 'accent' }
+      );
+    }, 700);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You stop a few feet from her. Close enough to see the lines on her face, the grey in her hair. She is older than you thought. Tired. Hollow.', class: '' },
+        { text: '"I don\'t know what I did," you say. "But I saw things. Things he\'s done. Things he\'s <em>made</em> people do." You meet her eyes. "Was it worth it? Whatever he promised you?"', class: '' }
+      );
+    }, 1400);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'She stares at you for a long moment. Something cracks behind her eyes — not breaking, but fissuring. A hairline fracture in a wall that\'s been standing too long.', class: '' },
+        { text: '"No," she whispers. "It wasn\'t."', class: 'bold' },
+        { text: 'Then she stands, straightens her coat, and walks away into the dark. She doesn\'t look back. You don\'t follow.', class: 'dim' }
+      );
+    }, 2100);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You stand alone outside the church. The chanting inside has stopped. The silence is heavier than the sound was.', class: '' },
+        { text: 'You came looking for answers. You found one: the cult isn\'t full of monsters. It\'s full of broken people. And broken things can be... used.', class: 'accent' }
+      );
+    }, 2900);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Go home. You\'ve seen enough for one night.', next: 'aftermath' },
+      ]);
+    }, 3500);
+  }
+};
+
+// ---- MERCY AFTER VIOLENCE: Kneel and check if she's alive ----
+scenes.mercy_after_violence = {
+  enter() {
+    triggerEffect('vignette-flicker');
+
+    narrate(
+      { text: 'The stone drops from your fingers. It hits the ground with a wet thud. Your hands are shaking — not from rage anymore, but from something else. Something that feels like the first breath after nearly drowning.', class: '' },
+      { text: 'You kneel beside her. The woman\'s face is bruised, bleeding. She looks smaller than she did a minute ago. Human. Breakable. Like you.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'Your fingers find her throat. There — a pulse. Weak, but steady. She\'s alive. The relief that floods through you is complicated — part of you is glad. Part of you is... disappointed. You don\'t examine that part too closely.', class: 'dim' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'Her eyes flutter open. She looks up at you — the boy who just beat her with a piece of broken church — and something incomprehensible passes between you. Not forgiveness. Not understanding. Something older and stranger than either.', class: '' },
+        { text: '"You stopped," she rasps. Her voice is a ruin. "Why did you stop?"', class: 'accent' }
+      );
+    }, 1300);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You don\'t have an answer. Maybe you stopped because you\'re still human. Maybe you stopped because killing her would have been too easy, too clean, and some part of you wanted her to remember. Wanted her to tell the others what happened here.', class: '' },
+        { text: '"I don\'t know," you say honestly. "But I think you should leave now."', class: 'bold' }
+      );
+    }, 2000);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      triggerEffect('blood-drips', 2);
+      narrate(
+        { text: 'She struggles to her feet. She doesn\'t run — she limps into the church, one hand pressed to her ribs. Before the door closes, she looks back at you. Her expression is unreadable.', class: '' },
+        { text: 'You realize, with a chill that has nothing to do with the night air, that you could have killed her. Easily. The only thing that stopped you was <em>you</em>. And you\'re not sure how much longer "you" will be in control.', class: 'accent' }
+      );
+    }, 2800);
+
+    setTimeout(() => {
+      triggerEffect('pulse-on');
+      presentChoices([
+        { label: 'Walk home. Your hands are still wet. You need to think.', next: 'self_awareness' },
+      ]);
+    }, 3600);
+  }
+};
+
+// ---- DEFY RETURN: Turn back after running ----
+scenes.defy_return = {
+  enter() {
+    triggerEffect('shake');
+
+    narrate(
+      { text: 'You stop running.', class: 'bold' },
+      { text: 'Your lungs burn. Your legs tremble. Every instinct screams at you to keep moving — away from the church, away from the woman, away from all of it. But you\'ve been running your whole life. Running from conflict. Running from yourself.', class: '' },
+      { text: 'Not anymore.', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'You turn around and walk back toward Briar Lane. Each step feels like wading through water. The church comes into view — dark, crumbling, lit from within by candlelight. The woman is gone. But the door is open.', class: '' },
+        { text: 'You don\'t go inside. Not yet. But you stand on the threshold and you let them know — whoever is chanting in there, whatever god they\'re feeding — that you were here. That you came back. That you\'re not afraid.', class: '' }
+      );
+    }, 900);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'The chanting stops. Silence. Then — a single voice, old and cracked, from somewhere in the dark interior:', class: '' },
+        { text: '"We see you, gentle boy. We see what you carry. Come inside when you\'re ready."', class: 'gold' }
+      );
+    }, 1700);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'You don\'t go inside. Not tonight. But you know — with a certainty that frightens and excites you in equal measure — that you will. When you\'re ready. On your terms.', class: '' },
+        { text: 'You turned back. That\'s more than most people ever do.', class: 'dim' }
+      );
+    }, 2400);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Walk home. You\'ll be back.', next: 'self_awareness' },
+      ]);
+    }, 3000);
+  }
+};
+
+// ---- DEFY DARKNESS: Drop the knife at the peak of the dark path ----
+scenes.defy_darkness = {
+  enter() {
+    triggerEffect('shake-hard');
+    triggerEffect('glitch');
+
+    narrate(
+      { text: 'The knife falls.', class: 'bold' },
+      { text: 'It clatters against the stone steps — a small, sharp sound that echoes in the silence. The woman is already running, her footsteps fading into the dark. You could chase her. You could end this. But you don\'t.', class: '' }
+    );
+    // Preserve the flag that the player reached this dark moment
+    state.flags._tastedDarkness = true;
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'You stand alone outside the church, breathing hard. The hunger is still there — it howls in your chest like a caged animal. Every cell in your body wants to pick the knife back up. Wants to follow her. Wants to see what happens next.', class: 'accent' },
+        { text: 'But you don\'t.', class: 'bold' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'This is the real fight. Not the woman. Not the cult. Not even the Dream Eater. The real fight is standing over a dropped knife and choosing — deliberately, painfully, against every screaming instinct — to leave it on the ground.', class: '' },
+        { text: 'You won tonight. But the victory tastes like ash. Because you know, with absolute clarity, how close you came. How good it felt. How easy it would have been.', class: 'dim' }
+      );
+    }, 1600);
+
+    setTimeout(() => {
+      triggerEffect('pulse-on');
+      narrate(
+        { text: 'You walk away from the knife. From the church. From the woman. Each step is harder than the last, and the hunger doesn\'t fade — it just settles deeper, patient and certain.', class: '' },
+        { text: '<em>Next time</em>, it whispers. <em>Next time you won\'t be strong enough. And I\'ll be waiting.</em>', class: 'accent' }
+      );
+    }, 2400);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Keep walking. Don\'t look back.', next: 'self_awareness' },
+      ]);
+    }, 3200);
+  }
+};
+
+// ---- ENTER CHURCH: Step inside after reasoning with the cultist ----
+scenes.enter_church = {
+  enter() {
+    triggerEffect('pulse-on');
+    triggerEffect('vignette-flicker');
+
+    narrate(
+      { text: 'The woman disappears into the church. You should leave. You should run. Every sensible instinct tells you to go.', class: '' },
+      { text: 'You step inside.', class: 'bold' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('static-on');
+      triggerEffect('desaturate');
+      narrate(
+        { text: 'The air inside is thick — candle smoke and something older, earthier, like mushrooms growing in a basement. A dozen figures in dark robes stand in a loose circle around a stone altar. They don\'t turn when you enter. They don\'t need to. They knew you were coming.', class: '' },
+        { text: 'On the altar: the spiral. The same one Sam\'s brother drew. The same one on the stone. It\'s carved into the rock, deep and precise, and in its center, something dark and wet glistens in the candlelight.', class: 'accent' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'One of the figures turns. An old man, his face lined and calm. He does not look like a monster. He looks like someone\'s grandfather. He smiles at you — a warm, genuine smile — and it is the most terrifying thing you have ever seen.', class: '' },
+        { text: '"Welcome, child. We\'ve been expecting you. The Dream Eater told us you were coming." He gestures at the circle. "There is room for one more."', class: 'gold' }
+      );
+    }, 1600);
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      triggerEffect('glitch');
+      narrate(
+        { text: 'You look at the circle. At the altar. At the dark, wet thing in the center of the spiral. And you understand, with sudden, awful clarity: this is a choice. A real one. Join them, and you learn everything — their secrets, their power, their god. Refuse, and you walk back into the night with nothing but questions.', class: '' },
+        { text: 'The old man waits. The circle waits. The Dream Eater, somewhere in the space behind sleep, waits.', class: 'accent' }
+      );
+    }, 2300);
+
+    setTimeout(() => {
+      triggerEffect('static-off');
+      presentChoices([
+        {
+          label: 'Shake your head. "Not tonight." Walk back out.',
+          next: 'self_awareness',
+          effect: () => { changeStat('will', 15); changeStat('sanity', 5); }
+        },
+        {
+          label: 'Step into the circle. Take the empty space.',
+          next: 'self_awareness',
+          gate: { stat: 'sanity', max: 40 },
+          gateReason: 'Requires fractured sanity to willingly join',
+          effect: () => { changeStat('sanity', -25); changeStat('rage', 20); state.flags.joinedCircle = true; }
+        },
+        {
+          label: 'Stand in the doorway. Neither in nor out. Let them wonder.',
+          next: 'self_awareness',
+          delayed: 4,
+          effect: () => { changeStat('will', 10); changeStat('rage', 5); }
+        },
+      ]);
+    }, 3000);
+  }
+};
+
+// ---- SELF-AWARENESS: The boy understands what he is becoming ----
+scenes.self_awareness = {
+  enter() {
+    const rageLevel = state.rage;
+    const sanityLevel = state.sanity;
+
+    narrate(
+      { text: 'You make it home. Your room is exactly as you left it — the rumpled sheets, the morning light long since faded to dusk, the poster on the wall curling at one corner. Everything is the same. Nothing is the same.', class: '' }
+    );
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You sit on the edge of your bed and look at your hands.', class: '' }
+      );
+    }, 500);
+
+    // Branch the self-awareness narration based on stats and flags
+    setTimeout(() => {
+      if (state.flags.foughtCultist && state.flags.enjoyedIt) {
+        // Dark path — the boy embraced violence with full awareness
+        narrate(
+          { text: 'There is still blood under your fingernails. You should wash it off. You should feel horror, or guilt, or at least unease. But the only thing you feel — the only thing that fills your chest with its slow, honeyed warmth — is satisfaction.', class: 'accent' },
+          { text: 'The gentle boy who woke up this morning is still in there somewhere. You can feel him, small and shrinking, like a whisper in the next room. But he\'s not in charge anymore. Maybe he never was.', class: 'bold' },
+          { text: 'You look at your reflection in the dark window. You expect to see a monster. But the face staring back is just... yours. Calm. Peaceful. The same face you\'ve always had.', class: '' },
+          { text: '<em>That\'s the worst part.</em>', class: 'gold' }
+        );
+      } else if (state.flags.foughtCultist && !state.flags.enjoyedIt) {
+        // Violence happened, but the boy is horrified by it
+        narrate(
+          { text: 'The adrenaline is fading. In its wake comes the shaking — fine tremors that start in your fingers and spread outward. You hurt someone tonight. You didn\'t mean to. Or did you? The memory of the impact keeps replaying, and each time, you\'re not sure if the feeling in your gut is revulsion or... something warmer.', class: '' },
+          { text: 'You want to believe you\'re still gentle. Still good. But you remember how natural it felt — how your body knew exactly what to do, as if it had been waiting for permission.', class: 'dim' },
+          { text: 'Maybe that\'s the truth the Dream Eater showed you. Not that it would <em>make</em> you into a monster — but that you already were one, wearing a gentle boy like a costume.', class: 'accent' }
+        );
+      } else if (state.flags._tastedDarkness) {
+        // Defied the darkness at its peak — dropped the knife. The hardest path.
+        narrate(
+          { text: 'You almost let it take you tonight. The knife was in your hand. The hunger was in your throat. You were one heartbeat away from becoming something irreversible — and you chose to drop it.', class: '' },
+          { text: 'But the hunger didn\'t go away. It\'s still there — sharper now, angrier, like a dog that was shown meat and then yanked back by its collar. You won this round. But the hunger is patient. And you are so, so tired.', class: 'dim' },
+          { text: 'You realize that defiance isn\'t a one-time choice. It\'s a choice you\'ll have to make every day. Every hour. Every time you close your eyes. And you don\'t know how many more times you can make it.', class: 'accent' }
+        );
+      } else if (state.flags.showedMercy) {
+        // Mercy path — boy chose compassion
+        narrate(
+          { text: 'You chose mercy. Even when it would have been easier to run, or fight, or give in — you chose to reach for her humanity. That has to count for something. Doesn\'t it?', class: '' },
+          { text: 'But the warmth is still there. The hunger. It didn\'t disappear when you made the right choice. It just... settled. Like a cat curling up in your ribcage, patient and unblinking, waiting for the next time your guard drops.', class: 'dim' },
+          { text: 'You realize, with a clarity that makes your stomach drop, that this is going to be a fight. Every day. For the rest of your life. And you don\'t know if you\'re strong enough.', class: 'accent' }
+        );
+      } else {
+        // Fled — the boy avoided the confrontation entirely
+        narrate(
+          { text: 'You ran. You\'re safe. But the woman\'s words follow you into the silence of your room: <em>You can\'t stop sleeping.</em>', class: '' },
+          { text: 'You look around your room — the same posters, the same books, the same soft boy who never hurt anyone — and it all feels like a lie. Or a shell. Something you\'ve been wearing that\'s starting to crack.', class: 'dim' },
+          { text: 'Because the hunger is still there. Even now, safe in your room, a part of you is replaying the night and imagining different endings. Darker ones. And that part of you is smiling.', class: 'accent' }
+        );
+      }
+    }, 1000);
+
+    // The dawning awareness — this is the core moment
+    setTimeout(() => {
+      triggerEffect('glitch');
+      triggerEffect('pulse-on');
+      if (rageLevel >= 40) {
+        triggerEffect('blood-drips', 2);
+        spawnWhispers(['finally awake', 'it feels good doesn\'t it', 'you were always this']);
+      }
+      narrate(
+        { text: 'You understand now. The Dream Eater didn\'t choose you because you were gentle. It chose you because something else was sleeping beneath the gentleness — something that the cult, for all its devotion, can only aspire to. They worship the darkness. You <em>are</em> the darkness.', class: 'bold' }
+      );
+    }, 2000);
+
+    setTimeout(() => {
+      presentChoices([
+        { label: 'Accept it. This is who you are.', next: 'ending_accept', effect: () => { changeStat('rage', 20); changeStat('sanity', -15); } },
+        { label: 'Resist. You will not become what it wants.', next: 'ending_resist', gate: { stat: 'will', min: 30 }, gateReason: 'Requires some remaining will', effect: () => { changeStat('will', 15); } },
+        { label: 'Stop. Close your eyes. Try to wake up from this nightmare.', next: 'ending_uncertain', effect: () => { changeStat('sanity', -10); } },
+      ]);
+    }, 2800);
+  }
+};
+
+// ---- ENDING: ACCEPT ----
+scenes.ending_accept = {
+  endCap: true,
+  enter() {
+    triggerEffect('static-on');
+    triggerEffect('pulse-on');
+    triggerEffect('desaturate');
+    triggerEffect('blood-drips', 8);
+
+    narrate(
+      { text: 'You let go.', class: 'bold' },
+      { text: 'It feels like sinking into warm water. The tension drains from your shoulders. The fear, the guilt, the desperate clinging to the idea that you were good — all of it dissolves, and what remains is something clean and sharp and <em>hungry</em>.', class: 'accent' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      narrate(
+        { text: 'The Dream Eater\'s voice returns, and this time, it is not alien. It is familiar. It sounds like your own thoughts, if your thoughts were older and vaster and utterly without mercy.', class: 'dream' },
+        { text: '<em>There you are. I knew you were in there. Come — we have so much work to do.</em>', class: 'gold' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You stand. You walk to the window. The town spreads below you, a field of sleeping houses full of sleeping minds, and you realize you can <em>feel</em> them — their dreams like distant music, their fears like perfume.', class: '' },
+        { text: 'The Whispered Circle wanted a conduit for their god. They got something else entirely.', class: 'dim' }
+      );
+    }, 1500);
+
+    setTimeout(() => {
+      triggerEffect('shake-hard');
+      triggerEffect('vignette-flicker');
+      narrate(
+        { text: 'You smile. It is your smile now.', class: 'bold' },
+        { text: 'You can\'t wait to meet them.', class: 'accent' }
+      );
+    }, 2200);
+
+    setTimeout(() => {
+      narrate(
+        { text: '— END OF DEMO —', class: 'dim' },
+        { text: 'The darkness has only begun to wake.', class: 'gold' }
+      );
+    }, 2800);
+  }
+};
+
+// ---- ENDING: RESIST ----
+scenes.ending_resist = {
+  endCap: true,
+  enter() {
+    triggerEffect('pulse-on');
+
+    narrate(
+      { text: 'No. You will not give in. You will not become the thing the Dream Eater wants — the thing the cult would worship — the thing that pulses beneath your skin like a second heartbeat.', class: 'bold' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'But the hunger doesn\'t go away just because you name it. It doesn\'t vanish just because you say no. It waits — patient, ancient, certain. It knows that every day you resist is a day it grows stronger. Every nightmare is another brick removed from the wall of your self-control.', class: '' }
+      );
+    }, 800);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'You sit in the dark and make yourself a promise: you will fight this. You will find a way to stop the Dream Eater. You will track down the Whispered Circle and tear it apart from the inside.', class: '' },
+        { text: 'But even as you make the promise, a small voice at the back of your mind — your voice, but deeper, older — whispers: <em>That\'s what it wants you to think. The hunt. The fight. The violence of righteousness. You\'re already doing exactly what it designed you for.</em>', class: 'dim' }
+      );
+    }, 1400);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      triggerEffect('glitch');
+      narrate(
+        { text: 'You squeeze your eyes shut. The voice doesn\'t stop.', class: '' },
+        { text: 'It never does.', class: 'bold' }
+      );
+    }, 2100);
+
+    setTimeout(() => {
+      narrate(
+        { text: '— END OF DEMO —', class: 'dim' },
+        { text: 'The fight has only begun.', class: 'gold' }
+      );
+    }, 2600);
+  }
+};
+
+// ---- ENDING: UNCERTAIN ----
+scenes.ending_uncertain = {
+  endCap: true,
+  enter() {
+    triggerEffect('static-on');
+    triggerEffect('desaturate');
+
+    narrate(
+      { text: 'You close your eyes. Maybe this is all a dream. Maybe you\'ll wake up and the morning light will be soft and golden and the cult will be just a rumor and your hands will be clean and the hunger will be gone.', class: 'italic' }
+    );
+
+    setTimeout(() => {
+      triggerEffect('shake');
+      narrate(
+        { text: 'But when you open your eyes, the room is still dark. Your hands are still yours. The hunger is still there — a quiet, patient pulse, like the echo of a distant drum.', class: '' }
+      );
+    }, 600);
+
+    setTimeout(() => {
+      triggerEffect('glitch');
+      spawnWhispers(['you can\'t wake up', 'this is the dream', 'you were never awake']);
+      narrate(
+        { text: 'And you realize — with a certainty that settles into your bones like cold water — that you don\'t actually know if you\'re awake right now. You don\'t know if you\'ve been awake all day. You don\'t know if the Dream Eater is something that visits you in sleep, or if sleep is something that visits you in the Dream Eater.', class: 'accent' }
+      );
+    }, 1100);
+
+    setTimeout(() => {
+      narrate(
+        { text: 'Your reflection in the window smiles. You didn\'t tell it to.', class: 'bold' }
+      );
+    }, 1700);
+
+    setTimeout(() => {
+      triggerEffect('vignette-flicker');
+      triggerEffect('blood-drips', 3);
+      narrate(
+        { text: '— END OF DEMO —', class: 'dim' },
+        { text: 'Reality is just the longest dream.', class: 'gold' }
+      );
+    }, 2100);
+  }
+};
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+// Game starts on the title screen. The "Begin" button calls startGame().
+// Stats are initialized in state declaration above.
+// All scenes are defined. The engine is ready.
+
+console.log('🌑 The Dream Eater — Demo ready.');
+console.log('   Scenes loaded:', Object.keys(scenes).length);
+console.log('   Stats: Sanity / Rage / Will');
+console.log('   Effects: shake | glitch | desaturate | static | blood-drips | vignette-flicker | pulse | whispers');
+</script>
+</body>
+</html>

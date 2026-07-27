@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KASA JIZO HAS COME FOR YOU</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    height: 100vh; width: 100vw; overflow: hidden;
+    background: #0a0a0a;
+    font-family: 'Impact', 'Arial Black', sans-serif;
+    display: flex; justify-content: center; align-items: center;
+    user-select: none; transition: background 0.3s;
+  }
+
+  .aura {
+    position: fixed; inset: 0; z-index: 0; transition: all 0.8s;
+    background: radial-gradient(ellipse at center, #1a0a0a 0%, #0a0000 40%, #000 100%);
+  }
+  .aura.explode-mode {
+    background: radial-gradient(ellipse at center, #ff4400 0%, #ff0000 20%, #cc0000 40%, #000 100%);
+    animation: pulse-aura 0.15s infinite;
+  }
+  .aura.kidnap-mode {
+    background: radial-gradient(ellipse at center, #1a0020 0%, #0a0015 40%, #000 100%);
+    animation: dark-pulse 0.5s infinite;
+  }
+  .aura.base-mode { background: radial-gradient(ellipse at center, #0a1a0a 0%, #050a05 40%, #000 100%); }
+  .aura.live-mode { background: radial-gradient(ellipse at center, #3a0000 0%, #1a0000 40%, #0a0000 100%); }
+
+  @keyframes pulse-aura {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(3) saturate(2); }
+  }
+  @keyframes dark-pulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(0.5); }
+  }
+
+  .container {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 40px;
+    transition: all 0.6s;
+  }
+  .title {
+    font-size: clamp(2.5rem, 7vw, 6rem); color: #ffcc00;
+    text-shadow: 0 0 10px #ffcc00, 0 0 30px #ff8800, 0 0 60px #ff4400, 0 0 100px #ff0000, 0 0 150px #cc0000;
+    letter-spacing: 0.15em; animation: title-flicker 3s infinite; text-align: center; line-height: 1.1;
+  }
+  .title .sub { display: block; font-size: 0.4em; letter-spacing: 0.5em; color: #ff6666; text-shadow: 0 0 20px #ff0000, 0 0 40px #cc0000; }
+  @keyframes title-flicker {
+    0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+    20%, 24%, 55% { opacity: 0.3; }
+  }
+
+  .buttons { display: flex; gap: 60px; flex-wrap: wrap; justify-content: center; }
+  .btn {
+    position: relative; width: 200px; height: 200px; border-radius: 50%; border: 6px solid;
+    font-family: inherit; font-size: 2.8rem; font-weight: 900; letter-spacing: 0.1em;
+    cursor: pointer; transition: all 0.2s ease; text-transform: uppercase; z-index: 2; outline: none; overflow: hidden;
+  }
+  .btn::before {
+    content: ''; position: absolute; inset: -20px; border-radius: 50%; background: inherit;
+    filter: blur(20px); opacity: 0; transition: opacity 0.3s; z-index: -1;
+  }
+  .btn:hover::before { opacity: 0.7; }
+  .btn:active { transform: scale(0.93); }
+
+  .btn-die {
+    background: radial-gradient(circle at 40% 35%, #ff4444, #8b0000); border-color: #ff0000; color: #ffcccc;
+    box-shadow: 0 0 30px #ff000088, 0 0 60px #cc000044, inset 0 0 40px #ff000033;
+    text-shadow: 0 0 15px #ff0000, 0 0 30px #cc0000; animation: btn-die-pulse 1.5s infinite;
+  }
+  @keyframes btn-die-pulse {
+    0%, 100% { box-shadow: 0 0 30px #ff000088, 0 0 60px #cc000044, inset 0 0 40px #ff000033; }
+    50% { box-shadow: 0 0 50px #ff0000cc, 0 0 100px #cc000088, inset 0 0 60px #ff000055; }
+  }
+  .btn-die:hover { box-shadow: 0 0 80px #ff0000, 0 0 150px #ff0000, 0 0 200px #cc0000; border-color: #ff6666; transform: scale(1.08); }
+
+  .btn-live {
+    background: radial-gradient(circle at 40% 35%, #44ff44, #006400); border-color: #00ff00; color: #ccffcc;
+    box-shadow: 0 0 30px #00ff0088, 0 0 60px #00660044, inset 0 0 40px #00ff0033;
+    text-shadow: 0 0 15px #00ff00, 0 0 30px #006600; animation: btn-live-pulse 1.5s infinite 0.75s;
+  }
+  @keyframes btn-live-pulse {
+    0%, 100% { box-shadow: 0 0 30px #00ff0088, 0 0 60px #00660044, inset 0 0 40px #00ff0033; }
+    50% { box-shadow: 0 0 50px #00ff00cc, 0 0 100px #00660088, inset 0 0 60px #00ff0055; }
+  }
+  .btn-live:hover { box-shadow: 0 0 80px #00ff00, 0 0 150px #00ff00, 0 0 200px #006600; border-color: #66ff66; transform: scale(1.08); }
+
+  .hint { color: #666; font-family: monospace; font-size: 0.9rem; letter-spacing: 0.2em; animation: hint-blink 3s infinite; text-align: center; }
+  @keyframes hint-blink { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.7; } }
+
+  .particle {
+    position: fixed; pointer-events: none; z-index: 100; border-radius: 50%;
+    animation: particle-fly 1.5s ease-out forwards;
+  }
+  @keyframes particle-fly {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+  }
+
+  .shake { animation: shake 0.6s ease-out; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    5% { transform: translate(-30px, 20px); } 10% { transform: translate(25px, -15px); }
+    15% { transform: translate(-20px, -25px); } 20% { transform: translate(15px, 30px); }
+    25% { transform: translate(-35px, 10px); } 30% { transform: translate(20px, -20px); }
+    35% { transform: translate(-10px, 25px); } 40% { transform: translate(30px, -30px); }
+    45% { transform: translate(-25px, -10px); } 50% { transform: translate(10px, 15px); }
+    55% { transform: translate(-15px, -20px); } 60% { transform: translate(25px, 10px); }
+    70% { transform: translate(-5px, -5px); } 80% { transform: translate(3px, 3px); }
+    90% { transform: translate(-2px, 0); }
+  }
+
+  .flash { position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: 0; background: white; transition: opacity 0.05s; }
+  .flash.active { opacity: 1; transition: opacity 0s; }
+
+  .smoke {
+    position: fixed; pointer-events: none; z-index: 97; border-radius: 50%;
+    background: radial-gradient(circle, rgba(100,100,100,0.6), transparent);
+    animation: smoke-rise 3s ease-out forwards;
+  }
+  @keyframes smoke-rise {
+    0% { transform: translateY(0) scale(0.5); opacity: 0.8; }
+    50% { transform: translateY(-100px) scale(1.5); opacity: 0.5; }
+    100% { transform: translateY(-300px) scale(3); opacity: 0; }
+  }
+
+  .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 50; box-shadow: inset 0 0 200px 60px rgba(0,0,0,0.8); }
+
+  /* ═══ KASA JIZO — THE UBER RARE ═══ */
+  .jizo-container {
+    position: fixed; z-index: 80; pointer-events: none;
+    transition: all 2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+
+  .kasa-jizo { position: relative; width: 180px; height: 220px; animation: jizo-float 2s ease-in-out infinite; }
+  .kasa-jizo.menacing { animation: jizo-menace 0.3s ease-in-out infinite; }
+  @keyframes jizo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+  @keyframes jizo-menace { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.08); } }
+
+  .jizo-base {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 40px;
+    background: linear-gradient(to bottom, #8a8a7a, #5a5a4a, #3a3a2a);
+    border-radius: 12px 12px 20px 20px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.15);
+    border: 3px solid #4a4a3a;
+  }
+  .jizo-body {
+    position: absolute; bottom: 35px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 120px;
+    background: linear-gradient(135deg, #9a9a8a, #7a7a6a, #5a5a4a);
+    border-radius: 30px 30px 15px 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.5), inset 0 3px 6px rgba(255,255,255,0.2);
+    border: 3px solid #4a4a3a;
+  }
+  .jizo-ear {
+    position: absolute; width: 35px; height: 45px;
+    background: linear-gradient(135deg, #a0a090, #6a6a5a);
+    border-radius: 50% 50% 5px 5px; border: 3px solid #4a4a3a;
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.15);
+  }
+  .jizo-ear.left { bottom: 140px; left: 50px; transform: rotate(-15deg); }
+  .jizo-ear.right { bottom: 140px; right: 50px; transform: rotate(15deg); }
+  .jizo-ear::after {
+    content: ''; position: absolute; inset: 8px 5px;
+    background: #c08080; border-radius: 50% 50% 3px 3px; opacity: 0.5;
+  }
+  .jizo-face {
+    position: absolute; bottom: 55px; left: 50%; transform: translateX(-50%);
+    width: 70px; height: 55px; background: #b0a090;
+    border-radius: 40px 40px 20px 20px; border: 2px solid #5a5a4a; z-index: 2;
+  }
+  .jizo-eye {
+    position: absolute; top: 15px; width: 16px; height: 20px;
+    background: #1a1a0a; border-radius: 50%;
+    animation: jizo-eye-glow 2s infinite;
+  }
+  .jizo-eye.left { left: 14px; } .jizo-eye.right { right: 14px; }
+  @keyframes jizo-eye-glow {
+    0%, 100% { box-shadow: 0 0 8px #ff000066; }
+    50% { box-shadow: 0 0 18px #ff0000cc, 0 0 30px #ff000088; }
+  }
+  .jizo-mouth {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    width: 18px; height: 6px; border-bottom: 3px solid #3a3a2a; border-radius: 0 0 50% 50%;
+  }
+  .jizo-mouth.evil { border-bottom-color: #ff0000; box-shadow: 0 0 10px #ff0000; width: 24px; height: 8px; }
+
+  /* Dialogue bubble */
+  .jizo-dialogue {
+    position: fixed; z-index: 85; pointer-events: none;
+    background: #1a1a1a; color: #ff4444;
+    font-family: 'Courier New', monospace; font-size: 1.4rem; font-weight: bold;
+    padding: 15px 25px; border: 3px solid #ff0000; border-radius: 10px;
+    text-shadow: 0 0 10px #ff0000; box-shadow: 0 0 30px #ff000055, 0 0 60px #000;
+    opacity: 0; transition: opacity 0.5s; text-align: center; max-width: 350px;
+    top: 55%; left: 50%; transform: translate(-50%, -50%);
+  }
+  .jizo-dialogue.visible { opacity: 1; }
+  .jizo-dialogue::after {
+    content: ''; position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+    border: 10px solid transparent; border-bottom-color: #ff0000;
+  }
+
+  /* VCAY Base */
+  .base-scene { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0; transition: opacity 1.5s; }
+  .base-scene.active { opacity: 1; }
+  .base-wall {
+    position: absolute;
+    background: linear-gradient(to bottom, #2a3a1a, #1a2a0a);
+    border: 4px solid #3a4a2a; box-shadow: inset 0 0 30px rgba(0,0,0,0.6);
+  }
+  .base-wall.top { top: 0; left: 0; right: 0; height: 60px; }
+  .base-wall.bottom { bottom: 0; left: 0; right: 0; height: 60px; }
+  .base-wall.left { top: 0; left: 0; bottom: 0; width: 60px; }
+  .base-wall.right { top: 0; right: 0; bottom: 0; width: 60px; }
+
+  .base-bars {
+    position: absolute; top: 100px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 15px; opacity: 0; transition: opacity 1s;
+  }
+  .base-bars.active { opacity: 0.7; }
+  .bar {
+    width: 12px; height: 300px;
+    background: linear-gradient(to bottom, #555, #333, #555);
+    border-radius: 6px; box-shadow: 0 0 8px rgba(0,0,0,0.8);
+  }
+
+  .vcay-sign {
+    position: absolute; top: 130px; left: 50%; transform: translateX(-50%);
+    font-family: 'Impact', 'Arial Black', sans-serif; font-size: 4rem;
+    color: #ff4444; text-shadow: 0 0 20px #ff0000, 0 0 40px #cc0000, 0 0 80px #880000;
+    opacity: 0; transition: opacity 1.5s; letter-spacing: 0.3em;
+  }
+  .vcay-sign.active { opacity: 1; animation: sign-flicker 0.3s infinite; }
+  @keyframes sign-flicker { 0%, 100% { opacity: 1; } 33% { opacity: 0.6; } 66% { opacity: 0.3; } }
+
+  /* Tennis balls */
+  .tennis-ball {
+    position: fixed; z-index: 90; pointer-events: none;
+    width: 40px; height: 40px;
+    background: radial-gradient(circle at 35% 35%, #ccff00, #88bb00, #556600);
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.5), inset 0 -2px 4px rgba(0,0,0,0.3);
+    opacity: 0; transition: all 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  }
+  .tennis-ball::before {
+    content: ''; position: absolute; top: 5px; left: 8px; right: 8px; bottom: 5px;
+    border: 2px solid rgba(255,255,255,0.3); border-radius: 50%;
+    border-top-color: transparent; border-left-color: transparent; transform: rotate(-30deg);
+  }
+  .tennis-ball.in-mouth { opacity: 1; transform: scale(1.3); filter: brightness(0.7) saturate(0.5); }
+
+  /* Gun / shot */
+  .gun-muzzle {
+    position: fixed; z-index: 95; pointer-events: none; width: 0; height: 0; opacity: 0;
+  }
+  .gun-muzzle.active { animation: muzzle-flash 0.15s ease-out; }
+  @keyframes muzzle-flash {
+    0% { opacity: 1; box-shadow: 0 0 60px 30px #ffaa00, 0 0 120px 60px #ff8800, 0 0 200px 100px #ff4400; }
+    50% { opacity: 0.8; } 100% { opacity: 0; }
+  }
+  .bullet-hole {
+    position: fixed; z-index: 96; pointer-events: none;
+    width: 25px; height: 25px; background: radial-gradient(circle, #8b0000, #4a0000, #000);
+    border-radius: 50%; border: 2px solid #ff000066;
+    box-shadow: 0 0 20px #ff000088, 0 0 40px #ff000044;
+    opacity: 0; transition: opacity 0.5s;
+  }
+  .bullet-hole.active { opacity: 1; }
+
+  .blood-spray {
+    position: fixed; z-index: 94; pointer-events: none; border-radius: 50%;
+    background: #cc0000; opacity: 0; animation: blood-splat 2s ease-out forwards;
+  }
+  @keyframes blood-splat {
+    0% { transform: translate(0, 0) scale(0); opacity: 1; }
+    30% { transform: translate(var(--bx), var(--by)) scale(1); opacity: 0.9; }
+    100% { transform: translate(var(--bx), calc(var(--by) + 80px)) scale(0.3); opacity: 0; }
+  }
+
+  .blackout {
+    position: fixed; inset: 0; z-index: 150; pointer-events: none;
+    background: black; opacity: 0; transition: opacity 3s ease-in;
+  }
+  .blackout.active { opacity: 1; }
+
+  .narrator-text {
+    position: fixed; bottom: 15%; left: 50%; transform: translateX(-50%);
+    z-index: 90; pointer-events: none; opacity: 0;
+    font-family: 'Courier New', monospace; font-size: 1.3rem;
+    color: #ffffff; text-align: center;
+    text-shadow: 0 0 10px #fff, 0 0 20px #ff0000;
+    transition: opacity 0.5s; max-width: 80vw; line-height: 1.5;
+  }
+  .narrator-text.visible { opacity: 1; }
+
+  .final-msg {
+    position: fixed; inset: 0; z-index: 160;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    pointer-events: none; opacity: 0;
+  }
+  .final-msg.active { opacity: 1; transition: opacity 1.5s; }
+  .final-msg h2 {
+    font-family: 'Impact', 'Arial Black', sans-serif; font-size: 3.5rem;
+    color: #fff; text-shadow: 0 0 50px #ff0000, 0 0 100px #ff0000;
+    text-align: center; animation: glitch-text 0.3s infinite; line-height: 1.3;
+  }
+  .final-msg .reset-link {
+    pointer-events: all; margin-top: 30px; font-family: monospace;
+    font-size: 1.3rem; color: #888; cursor: pointer; text-decoration: underline; transition: color 0.3s;
+  }
+  .final-msg .reset-link:hover { color: #fff; }
+
+  @keyframes glitch-text {
+    0%, 100% { transform: translate(0); }
+    20% { transform: translate(-5px, 3px); }
+    40% { transform: translate(5px, -2px); }
+    60% { transform: translate(-3px, -5px); }
+    80% { transform: translate(4px, 2px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="aura" id="aura"></div>
+<div class="vignette"></div>
+<div class="flash" id="flash"></div>
+<div class="blackout" id="blackout"></div>
+
+<!-- Kasa Jizo -->
+<div class="jizo-container" id="jizoContainer" style="top: -400px; left: 50%; transform: translateX(-50%);">
+  <div class="kasa-jizo" id="jizo">
+    <div class="jizo-ear left"></div>
+    <div class="jizo-ear right"></div>
+    <div class="jizo-face">
+      <div class="jizo-eye left"></div>
+      <div class="jizo-eye right"></div>
+      <div class="jizo-mouth" id="jizoMouth"></div>
+    </div>
+    <div class="jizo-body"></div>
+    <div class="jizo-base"></div>
+  </div>
+</div>
+<div class="jizo-dialogue" id="jizoDialogue"></div>
+
+<!-- VCAY Base -->
+<div class="base-scene" id="baseScene">
+  <div class="base-wall top"></div>
+  <div class="base-wall bottom"></div>
+  <div class="base-wall left"></div>
+  <div class="base-wall right"></div>
+  <div class="base-bars" id="baseBars">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div>
+  </div>
+  <div class="vcay-sign" id="vcaySign">VCAY BASE</div>
+</div>
+
+<div class="narrator-text" id="narrator"></div>
+
+<div class="final-msg" id="finalMsg">
+  <h2 id="finalText">☠️</h2>
+  <span class="reset-link" onclick="location.reload()">[ TRY AGAIN? ]</span>
+</div>
+
+<div class="container" id="container">
+  <div class="title">
+    CHOOSE YOUR<br>FATE
+    <span class="sub">KASA JIZO IS WATCHING</span>
+  </div>
+  <div class="buttons">
+    <button class="btn btn-die" id="btnDie">☠<br>DIE</button>
+    <button class="btn btn-live" id="btnLive">♥<br>LIVE</button>
+  </div>
+  <div class="hint">press a button... if you dare<br><small>(Kasa Jizo dares you)</small></div>
+</div>
+
+<script>
+  const body = document.body;
+  const aura = document.getElementById('aura');
+  const container = document.getElementById('container');
+  const flash = document.getElementById('flash');
+  const blackout = document.getElementById('blackout');
+  const finalMsg = document.getElementById('finalMsg');
+  const finalText = document.getElementById('finalText');
+  const btnDie = document.getElementById('btnDie');
+  const btnLive = document.getElementById('btnLive');
+  const jizoContainer = document.getElementById('jizoContainer');
+  const jizo = document.getElementById('jizo');
+  const jizoMouth = document.getElementById('jizoMouth');
+  const jizoDialogue = document.getElementById('jizoDialogue');
+  const baseScene = document.getElementById('baseScene');
+  const baseBars = document.getElementById('baseBars');
+  const vcaySign = document.getElementById('vcaySign');
+  const narrator = document.getElementById('narrator');
+
+  let exploded = false;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  function screenShake(intensity = 1) {
+    body.classList.add('shake');
+    setTimeout(() => body.classList.remove('shake'), 600 * intensity);
+  }
+
+  function whiteFlash(times = 1, speed = 80) {
+    let count = 0;
+    const flasher = setInterval(() => {
+      flash.classList.toggle('active');
+      count++;
+      if (count >= times * 2) { clearInterval(flasher); flash.classList.remove('active'); }
+    }, speed);
+  }
+
+  function spawnParticles(x, y, count = 50, colors = ['#ff4400','#ff0000','#ff8800','#ffff00','#ffffff']) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div'); p.className = 'particle';
+      const size = Math.random() * 12 + 4;
+      const angle = Math.random() * Math.PI * 2;
+      const distance = Math.random() * 500 + 100;
+      p.style.cssText = `
+        left: ${x}px; top: ${y}px;
+        width: ${size}px; height: ${size}px;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        box-shadow: 0 0 ${size * 2}px ${colors[0]};
+        --dx: ${Math.cos(angle) * distance}px;
+        --dy: ${Math.sin(angle) * distance}px;
+        animation-duration: ${Math.random() * 1.5 + 0.8}s;
+      `;
+      frag.appendChild(p);
+    }
+    document.body.appendChild(frag);
+    setTimeout(() => document.querySelectorAll('.particle').forEach(el => el.remove()), 2500);
+  }
+
+  function spawnSmoke(x, y, count = 10) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const s = document.createElement('div'); s.className = 'smoke';
+      const size = Math.random() * 80 + 40;
+      s.style.cssText = `
+        left: ${x + (Math.random() - 0.5) * 150}px;
+        top: ${y + (Math.random() - 0.5) * 100}px;
+        width: ${size}px; height: ${size}px;
+        animation-delay: ${Math.random() * 0.5}s;
+        animation-duration: ${Math.random() * 2 + 2}s;
+      `;
+      frag.appendChild(s);
+    }
+    document.body.appendChild(frag);
+    setTimeout(() => document.querySelectorAll('.smoke').forEach(el => el.remove()), 4000);
+  }
+
+  async function jizoTalk(text, duration = 2000) {
+    jizoDialogue.textContent = text;
+    jizoDialogue.classList.add('visible');
+    await sleep(duration);
+    jizoDialogue.classList.remove('visible');
+    await sleep(400);
+  }
+
+  async function narrate(text, duration = 2000) {
+    narrator.textContent = text;
+    narrator.classList.add('visible');
+    await sleep(duration);
+    narrator.classList.remove('visible');
+    await sleep(300);
+  }
+
+  function spawnTennisBalls(count = 3) {
+    const balls = [];
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    for (let i = 0; i < count; i++) {
+      const ball = document.createElement('div'); ball.className = 'tennis-ball';
+      ball.style.left = `${cx + (i - 1) * 50}px`;
+      ball.style.top = `${cy - 30}px`;
+      document.body.appendChild(ball);
+      balls.push(ball);
+    }
+    return balls;
+  }
+
+  async function shootHeart() {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2 + 20;
+
+    const muzzle = document.createElement('div'); muzzle.className = 'gun-muzzle';
+    muzzle.style.cssText = `left: ${cx + 100}px; top: ${cy - 100}px;`;
+    document.body.appendChild(muzzle);
+
+    const hole = document.createElement('div'); hole.className = 'bullet-hole';
+    hole.style.cssText = `left: ${cx - 12}px; top: ${cy - 12}px;`;
+    document.body.appendChild(hole);
+
+    muzzle.classList.add('active'); hole.classList.add('active');
+    whiteFlash(2, 40); screenShake(1.5);
+
+    for (let i = 0; i < 20; i++) {
+      const blood = document.createElement('div'); blood.className = 'blood-spray';
+      const size = Math.random() * 15 + 5;
+      blood.style.cssText = `
+        left: ${cx}px; top: ${cy}px;
+        width: ${size}px; height: ${size}px;
+        --bx: ${(Math.random() - 0.5) * 300}px;
+        --by: ${Math.random() * 150 - 180}px;
+        animation-delay: ${Math.random() * 0.3}s;
+      `;
+      document.body.appendChild(blood);
+    }
+
+    await sleep(300);
+    spawnSmoke(cx + 100, cy - 100, 5);
+    whiteFlash(1, 60);
+
+    setTimeout(() => {
+      document.querySelectorAll('.blood-spray').forEach(el => el.remove());
+      muzzle.remove();
+    }, 2500);
+  }
+
+  // ══════════════════════════════════
+  // THE KASA JIZO KIDNAPPING SEQUENCE
+  // ══════════════════════════════════
+
+  async function kasaJizoKidnapping(sourceBtn, wasLive) {
+    if (exploded) return;
+    exploded = true;
+
+    btnDie.style.pointerEvents = 'none';
+    btnLive.style.pointerEvents = 'none';
+
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+
+    // ── PHASE 1: KASA JIZO DESCENDS ──
+    if (wasLive) {
+      await narrate('You chose LIFE...');
+      await sleep(600);
+      container.style.filter = 'brightness(1.2) saturate(1.5)';
+      await narrate('How optimistic.');
+      await sleep(1000);
+      await narrate('How naive...');
+      await sleep(800);
+    } else {
+      await narrate('You chose DEATH...');
+      await sleep(600);
+      await narrate('Bold. Respectable, even.');
+      await sleep(1000);
+    }
+
+    await narrate('But your choice...');
+    await sleep(1000);
+    await narrate('Does. Not. Matter.');
+    await sleep(1500);
+
+    // The aura darkens
+    aura.classList.add('kidnap-mode');
+    screenShake(0.5);
+
+    await narrate('Because KASA JIZO...');
+    await sleep(1000);
+    await narrate('The legendary Uber Rare from The Battle Cats...');
+    await sleep(1800);
+    await narrate('Has already been summoned.');
+    await sleep(1500);
+
+    // JIZO DESCENDS
+    screenShake(1);
+    whiteFlash(2, 80);
+    spawnSmoke(cx, 50, 10);
+    jizoContainer.style.top = '12%';
+    jizo.classList.add('menacing');
+    jizoMouth.classList.add('evil');
+    spawnParticles(cx, 100, 40, ['#ff00ff', '#8800ff', '#4400aa', '#000000']);
+
+    await sleep(2500);
+
+    await jizoTalk('K A S A   J I Z O');
+    await jizoTalk('HAS ARRIVED.');
+    await sleep(500);
+    await jizoTalk('YOU DARE TO PRESS BUTTONS...');
+    await jizoTalk('IN MY PRESENCE?');
+    await sleep(400);
+    await jizoTalk('I AM AN UBER RARE.');
+    await jizoTalk('DO YOU KNOW WHAT THAT MEANS?');
+    await sleep(600);
+    await jizoTalk('IT MEANS YOU ARE NOTHING.');
+    await jizoTalk('AND I AM EVERYTHING.');
+    await sleep(800);
+
+    // ── PHASE 2: THE KIDNAPPING ──
+    await narrate('Kasa Jizo\'s stone paws reach toward you...');
+    await sleep(1200);
+
+    jizoContainer.style.top = '35%';
+    jizoContainer.style.transform = 'translateX(-50%) scale(2.5)';
+    jizoContainer.style.transition = 'all 0.8s ease-in';
+    container.style.transform = 'scale(0.4) rotate(10deg)';
+    container.style.opacity = '0.2';
+    spawnParticles(cx, cy, 50, ['#ff00ff', '#8800ff', '#4400aa', '#000']);
+    whiteFlash(2, 70);
+    screenShake(1.3);
+
+    await sleep(1000);
+
+    await jizoTalk('YOU ARE COMING WITH ME.');
+    await sleep(300);
+    await jizoTalk('TO THE VCAY BASE.');
+    await sleep(600);
+    await jizoTalk('THE ENEMY FORTRESS.');
+    await sleep(500);
+    await jizoTalk('WHERE NO ONE CAN HEAR YOU SCREAM.');
+    await sleep(1000);
+
+    // Blackout transition
+    blackout.classList.add('active');
+    await sleep(2500);
+
+    // Hide everything for the base reveal
+    container.style.display = 'none';
+    jizoContainer.style.display = 'none';
+    jizoDialogue.style.display = 'none';
+
+    // ── PHASE 3: INSIDE THE VCAY BASE ──
+    await narrate('...');
+    await sleep(500);
+    blackout.classList.remove('active');
+
+    aura.classList.remove('kidnap-mode');
+    aura.classList.add('base-mode');
+    baseScene.classList.add('active');
+    await sleep(600);
+    baseBars.classList.add('active');
+    await sleep(800);
+    vcaySign.classList.add('active');
+    screenShake(0.3);
+
+    await narrate('You awaken inside the VCAY BASE.');
+    await sleep(1800);
+    await narrate('Cold. Dark. Surrounded by stone walls.');
+    await sleep(1800);
+    await narrate('Prison bars cage you in.');
+    await sleep(1500);
+    await narrate('You try to move. You cannot.');
+    await sleep(1500);
+    await narrate('You try to scream but—');
+    await sleep(1000);
+
+    // Jizo reappears in the base
+    jizoContainer.style.display = 'block';
+    jizoDialogue.style.display = 'block';
+    jizoContainer.style.top = '5%';
+    jizoContainer.style.left = '70%';
+    jizoContainer.style.transform = 'scale(0.9)';
+    jizoContainer.style.transition = 'all 0.8s ease-out';
+    jizo.classList.add('menacing');
+
+    await sleep(1200);
+
+    await jizoTalk('SCREAMING?');
+    await jizoTalk('OH, YOU WON\'T BE DOING ANY OF THAT.');
+    await sleep(500);
+    await jizoTalk('I HAVE SOMETHING...');
+    await jizoTalk('SPECIAL.');
+    await sleep(600);
+    await jizoTalk('JUST FOR YOU.');
+    await sleep(800);
+
+    // ── PHASE 4: TENNIS BALLS IN MOUTH ──
+    await narrate('Kasa Jizo produces...');
+    await sleep(1000);
+    await narrate('...tennis balls?');
+    await sleep(1200);
+    await narrate('THREE of them.');
+    await sleep(1000);
+
+    const tennisBalls = spawnTennisBalls(3);
+    await sleep(600);
+
+    // Animate balls stuffing into mouth one by one
+    await jizoTalk('OPEN WIDE.');
+    await sleep(500);
+
+    tennisBalls[0].style.left = `${cx - 18}px`;
+    tennisBalls[0].style.top = `${cy - 55}px`;
+    tennisBalls[0].classList.add('in-mouth');
+    screenShake(0.2);
+    await sleep(600);
+
+    await jizoTalk('MMMPHH! — OH WAIT, THAT\'S YOU.');
+    await sleep(800);
+
+    tennisBalls[1].style.left = `${cx + 22}px`;
+    tennisBalls[1].style.top = `${cy - 55}px`;
+    tennisBalls[1].classList.add('in-mouth');
+    screenShake(0.25);
+    await sleep(600);
+
+    await jizoTalk('TWO DOWN. ONE TO GO.');
+    await sleep(600);
+
+    tennisBalls[2].style.left = `${cx + 2}px`;
+    tennisBalls[2].style.top = `${cy - 65}px`;
+    tennisBalls[2].classList.add('in-mouth');
+    screenShake(0.3);
+    await sleep(800);
+
+    await jizoTalk('THREE TENNIS BALLS.');
+    await jizoTalk('IN YOUR MOUTH.');
+    await sleep(400);
+    await jizoTalk('HOW DOES IT FEEL?');
+    await sleep(600);
+    await jizoTalk('OH RIGHT. YOU CAN\'T ANSWER.');
+    await sleep(400);
+    await jizoTalk('BECAUSE YOUR MOUTH IS FULL OF TENNIS BALLS.');
+    await sleep(1000);
+
+    await narrate('The fuzzy texture is unbearable.');
+    await sleep(1500);
+    await narrate('Neon yellow fuzz against your tongue.');
+    await sleep(1500);
+    await narrate('You can barely breathe.');
+    await sleep(1200);
+    await narrate('This is it. This is how it ends.');
+    await sleep(1500);
+
+    // ── PHASE 5: THE HEART SHOT ──
+    aura.classList.remove('base-mode');
+    aura.classList.add('kidnap-mode');
+
+    await jizoTalk('NOW.');
+    await sleep(400);
+    await jizoTalk('FOR THE GRAND FINALE.');
+    await sleep(600);
+    await jizoTalk('ANY LAST WORDS?');
+    await sleep(1000);
+    await jizoTalk('...');
+    await sleep(500);
+    await jizoTalk('MMMPHH MMPHHH MPPHHHH!!!');
+    await sleep(400);
+    await jizoTalk('THAT\'S WHAT I THOUGHT.');
+    await sleep(800);
+
+    await narrate('Kasa Jizo raises a stone paw...');
+    await sleep(1200);
+    await narrate('And in that paw...');
+    await sleep(1000);
+    await narrate('...a GUN materializes from the gacha void.');
+    await sleep(1800);
+    await narrate('Aimed directly at your heart.');
+    await sleep(1800);
+
+    // Countdown
+    await jizoTalk('3...');
+    screenShake(0.3);
+    await jizoTalk('2...');
+    screenShake(0.5);
+    await jizoTalk('1...');
+    screenShake(0.7);
+
+    await jizoTalk('GOODBYE, TENNIS-BALL-MOUTH.');
+    await sleep(500);
+
+    // THE SHOT
+    whiteFlash(4, 30);
+    await shootHeart();
+    screenShake(2);
+
+    // Chaos
+    spawnParticles(cx, cy, 120, ['#ff0000', '#8b0000', '#ff4444', '#ff8888', '#ffffff']);
+    spawnSmoke(cx, cy, 20);
+    spawnParticles(cx - 200, cy, 50, ['#ff4400', '#ff0000']);
+    spawnParticles(cx + 200, cy, 50, ['#ff4400', '#ff0000']);
+
+    await sleep(400);
+    whiteFlash(3, 60);
+    screenShake(1.5);
+
+    // Tennis balls fly out from the impact
+    tennisBalls.forEach(ball => {
+      ball.style.left = `${Math.random() * window.innerWidth}px`;
+      ball.style.top = `${Math.random() * window.innerHeight}px`;
+      ball.style.transform = `rotate(${Math.random() * 720}deg) scale(0.5)`;
+      ball.style.transition = 'all 1s ease-out';
+      ball.style.opacity = '0';
+    });
+
+    // Base crumbles
+    baseScene.classList.remove('active');
+    baseBars.classList.remove('active');
+    vcaySign.classList.remove('active');
+    jizoContainer.style.display = 'none';
+    jizoDialogue.style.display = 'none';
+
+    // ── PHASE 6: THE END ──
+    aura.classList.remove('kidnap-mode');
+    aura.classList.add('explode-mode');
+
+    spawnParticles(cx, cy - 100, 80, ['#ff0000', '#cc0000', '#ffffff', '#ff4444']);
+    spawnSmoke(cx, cy, 15);
+
+    await sleep(600);
+    whiteFlash(5, 40);
+    screenShake(1.8);
+
+    await sleep(500);
+    blackout.classList.add('active');
+
+    await sleep(800);
+
+    if (wasLive) {
+      finalText.innerHTML = '💀<br>YOU CHOSE<br><span style="font-size:0.45em;color:#ff4444">LIFE</span><br><span style="font-size:0.35em;color:#888">BUT KASA JIZO<br>HAD OTHER PLANS<br>TENNIS BALLS + BULLET = 💀</span>';
+    } else {
+      finalText.innerHTML = '☠️<br>YOU CHOSE<br><span style="font-size:0.45em;color:#ff4444">DEATH</span><br><span style="font-size:0.35em;color:#888">KASA JIZO APPROVED.<br>TENNIS BALLS IN MOUTH.<br>BULLET IN HEART.<br>PERFECTION.</span>';
+    }
+
+    finalMsg.classList.add('active');
+    blackout.classList.remove('active');
+    blackout.style.opacity = '0.75';
+    blackout.style.transition = 'opacity 0.5s';
+
+    console.log('%c💀 KASA JIZO CLAIMS ANOTHER VICTIM 💀', 'font-size:2em;color:#ff0000;text-shadow:0 0 10px #f00;');
+    console.log('%cTennis balls stuffed: 3 | Heart shots: 1 | Escape attempts: 0', 'color:#ff8800;font-size:1.1em;');
+    console.log('%cKasa Jizo returns to the gacha pool... waiting for the next pull.', 'color:#ff4444;');
+  }
+
+  // ─── BUTTONS ───
+  btnDie.addEventListener('click', () => kasaJizoKidnapping(btnDie, false));
+  btnLive.addEventListener('click', () => kasaJizoKidnapping(btnLive, true));
+
+  // ─── KEYBOARD ───
+  document.addEventListener('keydown', (e) => {
+    if (exploded) return;
+    if (e.key === 'd' || e.key === 'D') kasaJizoKidnapping(btnDie, false);
+    if (e.key === 'l' || e.key === 'L') kasaJizoKidnapping(btnLive, true);
+  });
+
+  // ─── AMBIENT PARTICLES ───
+  setInterval(() => {
+    if (exploded) return;
+    const p = document.createElement('div'); p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      left: ${Math.random() * window.innerWidth}px;
+      top: ${Math.random() * window.innerHeight}px;
+      width: ${size}px; height: ${size}px;
+      background: rgba(255,${Math.random() * 100 + 50},0,0.4);
+      box-shadow: 0 0 ${size * 3}px rgba(255,100,0,0.5);
+      --dx: ${(Math.random() - 0.5) * 60}px;
+      --dy: ${(Math.random() - 0.5) * 60 - 30}px;
+      animation-duration: ${Math.random() * 2 + 2}s;
+    `;
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 3000);
+  }, 400);
+
+  console.log('%c🗿 KASA JIZO — THE BUTTON OF FATE 🗿', 'font-size:2em;color:#ff8800;text-shadow:0 0 10px #f80;');
+  console.log('%cLegendary Uber Rare from The Battle Cats. You cannot escape.', 'color:#ffaa00;font-size:1.1em;');
+  console.log('%cPress D or L. The outcome is the same. Tennis balls. Then death.', 'color:#ff4444;');
+</script>
+</body>
+</html>

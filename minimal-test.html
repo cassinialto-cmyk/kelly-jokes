@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Minimal Test</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0a0a0c;
+  color: #c8c4bd;
+  font-family: 'Courier New', monospace;
+  display: flex; justify-content: center; align-items: center;
+  height: 100vh;
+}
+#choices-box {
+  display: flex; flex-direction: column; gap: 10px;
+  width: 400px;
+}
+.choice-btn {
+  width: 100%; text-align: left;
+  padding: 14px 18px;
+  background: #111116; color: #c8c4bd;
+  border: 1px solid #25252a; border-left: 3px solid #333;
+  border-radius: 4px; font-family: inherit; font-size: 14px;
+  cursor: pointer; transition: all 0.25s ease;
+}
+.choice-btn:hover { background: #1a1a22; border-left-color: #b84545; }
+
+/* THIS is the delayed choice — starts hidden, fades in */
+.choice-btn.delayed {
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  border-left-color: #5a4a3a;
+  border-left-width: 3px;
+  border-left-style: dashed;
+  color: #9a8a7a;
+  transition: opacity 0.8s ease, transform 0.6s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.choice-btn.delayed.revealed {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+  border-left-style: solid;
+  border-left-color: #8a7a4a;
+}
+
+/* gated */
+.choice-btn.gated {
+  opacity: 0.4; cursor: not-allowed; border-left-color: #444;
+}
+.choice-btn.gated::after {
+  content: attr(data-gate-reason);
+  display: block; font-size: 10px; color: #5a4545;
+  margin-top: 4px; font-style: italic;
+}
+</style>
+</head>
+<body>
+<div id="choices-box"></div>
+<script>
+// MINIMAL test — one delayed choice, no hint system AT ALL
+const box = document.getElementById('choices-box');
+
+// Normal choice
+const btn1 = document.createElement('button');
+btn1.className = 'choice-btn';
+btn1.textContent = 'Click me now — normal choice';
+btn1.onclick = () => alert('normal');
+box.appendChild(btn1);
+
+// Delayed choice — completely hidden until timer
+const btn2 = document.createElement('button');
+btn2.className = 'choice-btn delayed';
+btn2.textContent = 'This appears after 4 seconds — no hint given';
+btn2.onclick = () => alert('defiant');
+
+setTimeout(() => {
+  btn2.classList.add('revealed');
+}, 4000);
+
+box.appendChild(btn2);
+</script>
+</body>
+</html>
